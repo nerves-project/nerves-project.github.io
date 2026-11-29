@@ -1,7 +1,7 @@
 /*
  * board.js: the jsnerves board, the hardware around the emulated machine.
- * nerves.cfg gives the machine a GPIO controller and an I2C adapter
- * (gpio0, i2c0), and the firmware (WebDemoNerves.Board) drives them:
+ * The machine has a GPIO chip and an I2C adapter (see nerves-vm.js), and
+ * the firmware (WebDemoNerves.Board) drives them:
  *
  *   LEDs     power   red: the machine has power (not a GPIO)
  *            ready   green: the system is up (LED_READY)
@@ -23,8 +23,9 @@
  *            validated (it can be updated only then), once it has said so
  *            (when it starts, and again when it is validated; a machine
  *            restored from a snapshot has not).
- *            await board.sendUpdate(bytes) puts a .fw file into the disk's
- *            scratch area, for WebDemoNerves.Update.install() to apply;
+ *            await board.sendUpdate(bytes) puts a .fw file into the
+ *            machine's /tmp/update.fw, for
+ *            WebDemoNerves.Update.install() to apply;
  *            board.update is how that goes: "applying", "ok", "failed".
  *
  * Events (CustomEvents on the board): led {led, on}, button {name,
@@ -102,10 +103,8 @@ class FPSSensor {
    register 1 how an update goes. */
 const MAILBOX_ADDRESS = 0x51;
 
-/* The scratch area for firmware updates: the last 8 MB of the disk (see
-   extract_firmware.sh), "NFWU", the file's size (32 bits, big-endian) and
-   the file. */
-const SCRATCH_BYTES = 8 * 1024 * 1024;
+/* Where a firmware update goes in the machine */
+const UPDATE_PATH = "/tmp/update.fw";
 
 class Board extends EventTarget {
     constructor(vm) {
@@ -171,17 +170,9 @@ class Board extends EventTarget {
     }
 
     /* Put a firmware file (a Uint8Array) where WebDemoNerves.Update.install()
-       looks for it. */
+       looks for it: /tmp/update.fw in the machine. */
     async sendUpdate(bytes) {
-        const data = new Uint8Array(8 + bytes.length);
-        if (data.length > SCRATCH_BYTES)
-            throw new Error("NervesBoard: the update is larger than the scratch area");
-        if (!this.vm.diskBytes)
-            throw new Error("NervesBoard: no disk yet");
-        data.set([0x4e, 0x46, 0x57, 0x55]);    /* "NFWU" */
-        new DataView(data.buffer).setUint32(4, bytes.length);
-        data.set(bytes, 8);
-        await this.vm.writeDisk(this.vm.diskBytes - SCRATCH_BYTES, data);
+        await this.vm.putFile(UPDATE_PATH, bytes);
     }
 
     _mail(bytes) {

@@ -1,293 +1,247 @@
 /*
- * nerves-vm.js: run the Nerves machine (TinyEMU compiled to WebAssembly)
- * in a page and report what it does as DOM events.
+ * nerves-vm.js: run the Nerves machine in a page and report what it does
+ * as DOM events. The machine is unkernel: Linux compiled to WebAssembly,
+ * with an aarch64 emulator under the Nerves user space.
  *
- *   const vm = new NervesVM({ config: "nerves.cfg" });
+ *   const vm = new NervesVM({ cols: 80, rows: 30 });
  *   vm.addEventListener("console", (e) => term.write(e.detail.data));
- *   vm.addEventListener("progress", (e) => show(e.detail.percent));
+ *   vm.addEventListener("download", (e) => show(e.detail.percent));
  *   vm.start();
+ *
+ * The firmware is built for nerves_system_unkernel and served as
+ * tools/make_image.mjs writes it: firmware.json names the disk image
+ * (firmware/<id>.json and .data) and its snapshot. Beside this file are the
+ * system's host modules (nerves-loader.mjs, extents.mjs) and the unkernel
+ * SDK it was built with (unkernel/web.mjs and its chunks). The kernel is in
+ * the disk image.
  *
  * Events (all CustomEvents, the payload is in event.detail):
  *
- *   console   {data}            raw console output, escape sequences and
- *                               all, for a terminal
+ *   console   {data, replayed}  raw console output as a string of byte
+ *                               values, for a terminal
  *   line      {text, time}      one console line without escape sequences;
  *                               the last lines are kept in vm.log
  *   stage     {stage, label, previous, time, sinceBoot, slot, restored}
- *                               boot progress: loading, opensbi, uboot,
- *                               linux, init, erlang, ready; reset when the
- *                               guest reboots, off when it powers off.
- *                               downloading while the machine waits for the
- *                               disk image (and snapshot). With a snapshot:
- *                               ready with restored: true when it runs
- *   snapshot  {phase, url, loaded, total, percent, bytesPerSecond,
- *              secondsLeft, elapsed, message}
- *                               restoring a saved machine instead of
- *                               booting (when the disk image has one and
- *                               no disk changes are saved in this browser):
- *                               phase start, progress, restored, or skipped
- *                               / error (message), after which it boots
+ *                               loading (the SDK), downloading (the disk
+ *                               image, and the snapshot if it is used),
+ *                               restoring, then linux, erlang, ready; reset
+ *                               when the guest reboots, off when it powers
+ *                               off. With a snapshot: ready with restored:
+ *                               true as soon as it runs
  *   download  {loaded, total, percent, bytesPerSecond, secondsLeft,
- *              elapsed, done}   everything the machine downloads: the disk
- *                               image and the snapshot, if one is restored.
- *                               By default the machine starts when it is
- *                               done (options.waitForDisk)
- *   progress  {loaded, total, percent, bytesPerSecond, secondsLeft,
- *              blocksLoaded, blocksTotal, elapsed, done}
- *                               download of the disk image: every block
- *                               that is not all zeros, whether the guest
- *                               asked for it or it was prefetched
- *   disk      {status, savedBytes, restoredBytes}
- *                               disk persistence in IndexedDB ("on",
- *                               "off" or "error")
- *   reset     {}                the guest rebooted; the machine starts over
+ *              elapsed, done}   the disk image and the snapshot
+ *   snapshot  {phase, message}  start, restored, or skipped / error (and
+ *                               then it boots)
+ *   disk      {status}          "on": what the machine writes is kept in
+ *                               IndexedDB
+ *   reset     {}                the guest rebooted; the machine boots again
  *   poweroff  {status}          the guest powered off; the machine stopped
- *   power     {on}              the machine has power: on once it runs
- *                               (a reboot keeps it), off when it powers off
- *   gpio      {line, name, direction, value, input, on}
- *                               a GPIO line changed (see "Hardware" below);
- *                               every line once when the machine is created
- *   error     {message}         something went wrong loading the machine
+ *   power     {on}
+ *   gpio      {line, name, label, direction, value, input, on}
+ *   error     {message}
  *
- * The emulator keeps its state in globals (Module), so there can be one
- * NervesVM per page.
+ * Hardware. The system's virtual board (unkernel-hw) makes a GPIO chip in
+ * the machine and reports its lines to the page over vsock (port 7101).
+ * The chip calls them GPIO0 to GPIO27; options.lines names the ones the
+ * firmware uses (the same table as in its config/target.exs):
  *
- * vm.saveSnapshot() saves the running machine (for a snapshot to serve
- * next to the disk image; see make_snapshot in the README).
- *
- * Hardware: the VM config can give the machine a GPIO controller
- * (gpio0: { lines: [names] }) and an I2C adapter (i2c0: {}), which Linux
- * sees as /dev/gpiochip0 and /dev/i2c-0. Their other side is the page:
- *
- *   vm.gpio                     [{line, name, direction, value, input, on}]
- *                               direction "none" (not in use), "out" or
- *                               "in"; value is what the guest drives, input
- *                               the level the page drives; on: an output
- *                               driven high (a lit LED)
+ *   vm.gpio                     the lines by number
  *   vm.setInput(name, level)    drive an input (a button: 1 while pressed)
- *   vm.press(name, ms)          press and release it; resolves when released
- *   vm.attachI2C(address, dev)  a device at a 7-bit address: dev.write(bytes)
- *                               gets each write (a Uint8Array) and
- *                               dev.read(length) answers each read (bytes);
- *                               see NervesVM.I2CRegisters. Nothing attached:
- *                               no acknowledge
+ *   vm.press(name, ms)
+ *
+ * The machine has a virtio I2C adapter (/dev/i2c-0), and the devices on
+ * its bus are in this page:
+ *
+ *   vm.attachI2C(address, dev)  dev.write(bytes) gets each write and
+ *                               dev.read(length) answers each read; nothing
+ *                               attached: no acknowledge
  *   vm.detachI2C(address)
  *
- * Disk: vm.diskBytes is its size, and vm.writeDisk(offset, bytes) writes
- * to it from the page (a file for the guest, see board.js).
+ * Files: vm.putFile(path, bytes) writes a file in the machine, through the
+ * system's guest agent (board.sendUpdate uses it). vm.kernel is the
+ * unkernel SDK's kernel while the machine runs (exec, fetch, stats...).
+ *
+ * A restored machine has let go of its buttons (unkernel cannot take a
+ * snapshot while a program waits for a GPIO interrupt), so after a restore
+ * the firmware is told to take them up again: options.wake is run in the
+ * machine, by default "killall -USR2 beam.smp" (see WebDemoNerves.Board).
+ *
+ * One machine runs per page at a time. A reboot starts the next one in the
+ * same page, on the same disk.
  */
 "use strict";
 
 (function(global) {
 
-const DISK_DB = "tinyemu-disk"; /* see js/lib.js in tinyemu */
-
-const STAGES = [
-    { stage: "opensbi", label: "OpenSBI", match: /^OpenSBI v\d/ },
-    { stage: "uboot", label: "U-Boot", match: /^U-Boot \d{4}\.\d+/ },
-    { stage: "linux", label: "Linux", match: /^Starting kernel|Linux version \d/ },
-    { stage: "init", label: "erlinit", match: /Run \/sbin\/init as init process/ },
-    { stage: "erlang", label: "Erlang", match: /^Erlang\/OTP \d+/ },
-    { stage: "ready", label: "IEx", match: /^iex\(\d+\)> ?$/, prompt: true },
-];
 const LABELS = { idle: "Not started", loading: "Loading the emulator",
                  downloading: "Downloading",
                  restoring: "Restoring a snapshot",
+                 linux: "Linux", erlang: "Erlang", ready: "IEx",
                  reset: "Rebooting", off: "Powered off" };
-STAGES.forEach(function(s) { LABELS[s.stage] = s.label; });
+const STAGES = [
+    { stage: "erlang", match: /^Erlang\/OTP \d+/ },
+    { stage: "ready", match: /^iex\(\d+\)> ?$/, prompt: true },
+];
+
+/* the firmware's names for the chip's lines (web-demo-nerves,
+   config/target.exs) */
+const LINES = { LED_READY: "GPIO17", LED_SLOT_A: "GPIO22", LED_SLOT_B: "GPIO23",
+                BUTTON_1: "GPIO5", BUTTON_2: "GPIO6", BUTTON_3: "GPIO13" };
+
+const HW_PORT = 7101;   /* unkernel-hw: GPIO lines and LEDs, JSON lines */
 
 /* CSI, OSC and the other escape sequences a console prints */
 const ESCAPES = /\x1b(?:\[[0-?]*[ -\/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[()#][0-9A-Za-z]|[0-9=<>@-Z\\^_`a-z~])/g;
 const CONTROLS = /[\x00-\x08\x0b-\x1f\x7f]/g;
-
 function plain(str)
 {
     return str.replace(ESCAPES, "").replace(CONTROLS, "");
 }
 
-const SPEED_WINDOW_MS = 3000;   /* download speed over the last 3 s */
-const PROGRESS_EVERY_MS = 100;  /* at most 10 progress events a second */
-const TRANSCRIPT_MAX = 1 << 20; /* console output kept for a snapshot */
+const SPEED_WINDOW_MS = 3000;
+const PROGRESS_EVERY_MS = 100;
+const TRANSCRIPT_MAX = 1 << 20;
+
+function byteString(bytes)
+{
+    let s = "", i;
+    for (i = 0; i < bytes.length; i += 8192)
+        s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return s;
+}
+
+function stringBytes(str)
+{
+    const bytes = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i++)
+        bytes[i] = str.charCodeAt(i) & 0xff;
+    return bytes;
+}
 
 class NervesVM extends EventTarget {
     constructor(options) {
         super();
         this.options = Object.assign({
-            config: "nerves.cfg",          /* VM configuration file */
-            emulator: "riscvemu64-wasm.js", /* emscripten output */
-            memory: 128,                   /* MB */
+            manifest: "firmware.json",  /* what tools/make_image.mjs wrote */
+            sdk: "unkernel/web.mjs",    /* the unkernel SDK's web entry */
+            loader: "nerves-loader.mjs",
+            extents: "extents.mjs",
             cols: 80,
             rows: 30,
-            cmdline: "",
-            resetDisk: false,              /* drop the persisted disk first */
-            logLines: 2000,                /* lines kept in vm.log */
-            network: null,                 /* see attachNetwork() */
-            snapshot: true,                /* restore one if there is one */
-            waitForDisk: true,             /* run once the disk is local */
+            resetDisk: false,           /* drop the persisted disk first */
+            diskName: "jsnerves-unkernel",
+            logLines: 2000,
+            snapshot: true,             /* restore one if there is one */
+            lines: LINES,
+            /* run in a restored machine: the firmware arms its buttons */
+            wake: ["killall", "-USR2", "beam.smp"],
         }, options || {});
         this.stage = "idle";
-        this.slot = null;       /* firmware slot U-Boot booted */
-        this.log = [];          /* [{time, text}] */
-        this.progress = null;   /* last progress payload */
-        this.download = null;   /* last download payload */
-        this.disk = { status: "off", savedBytes: 0, restoredBytes: 0 };
-        this._line = "";
-        this._stageIndex = -1;
-        this._t0 = 0;
-        this._bootT0 = 0;
-        this._image = null;
-        this._queueChar = null;
-        this._netWrite = null;
-        this._netCarrier = null;
-        this._network = null;
-        this._transcript = "";  /* console output, see transcript */
-        this._replaying = false;
-        this._snap = null;
-        this._restoredExtra = null;
-        this._waitingDisk = false;
-        this._dl = { samples: [], start: 0, lastEmit: 0, timer: null, finished: false };
+        this.slot = null;
+        this.log = [];
+        this.download = null;
+        this.disk = { status: "off" };
         this.gpio = [];
         this.powered = false;
-        this._inputs = {};      /* name -> level the page drives */
-        this._running = false;  /* the machine runs (inputs reach it) */
-        this._i2c = new Map();  /* address -> device */
-        this._gpioSet = null;
+        this.kernel = null;
+        this.manifest = null;
+        this._line = "";
+        this._transcript = "";
+        this._t0 = 0;
+        this._bootT0 = 0;
+        this._inputs = {};        /* name -> level the page drives */
+        this._i2c = new Map();
+        this._hw = null;          /* writer of unkernel-hw's connection */
+        this._labels = {};        /* "GPIO17" -> "LED_READY" */
+        for (const name in this.options.lines)
+            this._labels[this.options.lines[name]] = name;
+        this._dl = null;
+        this._modules = new Map(); /* kernel hash -> compiled module */
+        this._stageIndex = -1;
     }
 
-    /* Load the emulator and boot. Resolves once the machine is running. */
+    /* Whether this browser can run the machine: unkernel needs WebAssembly
+       JSPI. The SDK's own check (in start()) is more thorough. */
+    static supported() {
+        return typeof WebAssembly == "object" &&
+            typeof WebAssembly.Suspending == "function" &&
+            typeof WebAssembly.promising == "function";
+    }
+
+    /* Load the SDK, download the firmware and run it. Resolves once the
+       machine is running. */
     async start() {
         if (NervesVM._instance)
             throw new Error("NervesVM: only one machine per page");
         NervesVM._instance = this;
         this._t0 = this._bootT0 = performance.now();
         this._setStage("loading");
-
-        if (this.options.resetDisk)
-            await NervesVM.resetDisk();
-
-        const vm = this;
-        const ready = new Promise(function(resolve) {
-            global.Module = {
-                onRuntimeInitialized: function() {
-                    vm._boot();
-                    resolve();
-                },
-                onConsoleOutput: function(str) { vm._consoleOutput(str); },
-                getConsoleSize: function() {
-                    return [vm.options.cols, vm.options.rows];
-                },
-                onFetch: function(ev) { vm._fetch(ev); },
-                onDiskInfo: function(info) { vm._diskInfo(info); },
-                onDiskPersist: function(info) { vm._diskPersist(info); },
-                onNetPacket: function(bytes) {
-                    if (vm._network)
-                        vm._network.receive(bytes);
-                },
-                onReset: function() { vm._reset(); },
-                onPowerOff: function(status) { vm._powerOff(status); },
-                snapshot: vm.options.snapshot !== false,
-                onSnapshot: function(info) { vm._snapshot(info); },
-                waitForDisk: vm.options.waitForDisk !== false,
-                onWaiting: function(info) { vm._waiting(info); },
-                onRun: function(info) { vm._run(info); },
-                onGpio: function(info) { vm._gpioChanged(info); },
-                onI2C: function(address, isRead, data) {
-                    return vm._i2cTransfer(address, isRead, data);
-                },
-                printErr: function(text) {
-                    console.error("[emulator] " + text);
-                },
-            };
-        });
         try {
-            await loadScript(new URL(this.options.emulator, document.baseURI).href);
+            const url = (f) => new URL(f, document.baseURI).href;
+            this._sdk = await import(url(this.options.sdk));
+            this._loader = await import(url(this.options.loader));
+            this._extents = await import(url(this.options.extents));
+            const support = await this._sdk.checkSupport();
+            if (!support.ok)
+                throw new Error("this browser cannot run it: " + support.problems.join("; "));
+            if (this.options.resetDisk)
+                await this._sdk.resetHttpDisk(this.options.diskName);
+            await this._open();
+            await this._boot(true);
         } catch (e) {
-            this._emit("error", { message: "could not load " + this.options.emulator });
+            this._emit("error", { message: e.message || String(e) });
             throw e;
         }
-        await ready;
     }
 
-    /* the console output so far (the last MB of it) */
     get transcript() {
         return this._transcript;
     }
 
     /* Type into the console (a string of byte values, as a terminal sends) */
     write(str) {
-        if (!this._queueChar)
-            return;
-        for (let i = 0; i < str.length; i++)
-            this._queueChar(str.charCodeAt(i) & 0xff);
+        if (this.kernel)
+            this.kernel.write(stringBytes(str));
     }
 
-    /* Save the running machine: resolves to the snapshot file
-       (uncompressed; serve it gzip-compressed and name it in blk.txt as
-       "snapshot"). It holds the console output so far (or
-       options.console), which a restore shows again. Waits for the disk
-       to be idle. */
-    async saveSnapshot(options) {
-        const M = global.Module;
-        const opts = options || {};
-        const extra = new TextEncoder().encode(JSON.stringify({
-            version: 1,
-            console: typeof opts.console == "string" ? opts.console : this._transcript,
-            slot: this.slot,
-            saved: new Date().toISOString(),
-        }));
-        for (let attempt = 0; attempt < 50; attempt++) {
-            const result = await new Promise(function(resolve) {
-                M.snapshotExtra = extra;
-                M.onSnapshotSaved = function(bytes, info) {
-                    resolve(bytes ? { bytes: bytes, info: info } : null);
-                };
-                M.ccall("vm_snapshot_save", null, [], []);
-            });
-            if (result)
-                return result.bytes;
-            await new Promise(function(r) { setTimeout(r, 100); });
-        }
-        throw new Error("NervesVM: the machine stayed busy, no snapshot");
+    /* Write a file in the machine (bytes: a Uint8Array) */
+    async putFile(path, bytes) {
+        if (!this.kernel)
+            throw new Error("NervesVM: the machine is not running");
+        const r = await this.kernel.exec("sh", ["-c", 'cat > "$1"', "sh", path], { input: bytes });
+        if (r.exitCode !== 0)
+            throw new Error("NervesVM: could not write " + path + ": " + (r.stderr || "").trim());
     }
 
-    /* Throw away the disk writes saved in this browser. Use before start(),
-       or reload the page afterwards. */
-    static resetDisk() {
-        return new Promise(function(resolve) {
-            let req;
-            if (typeof indexedDB == "undefined")
-                return resolve();
-            try {
-                req = indexedDB.deleteDatabase(DISK_DB);
-            } catch (e) {
-                return resolve();
-            }
-            req.onsuccess = req.onerror = req.onblocked = function() { resolve(); };
-        });
+    static async resetDisk(name) {
+        const sdk = await import(new URL("unkernel/web.mjs", document.baseURI).href);
+        await sdk.resetHttpDisk(name || "jsnerves-unkernel");
     }
 
-    /* GPIO line by name (see "Hardware" above), or undefined */
     getLine(name) {
-        return this.gpio.find(function(l) { return l.name === name; });
+        return this.gpio.find(function(l) { return l && l.name === name; });
     }
 
     /* Drive an input line from outside: 1 (a pressed button) or 0. Before
-       the machine runs (while it downloads or restores a snapshot) the
-       level waits and is applied when it starts. */
+       the board is connected the level waits and is applied then. */
     setInput(name, level) {
-        level = level ? 1 : 0;
-        this._inputs[name] = level;
-        if (this._running)
-            this._applyInput(name);
+        this._inputs[name] = level ? 1 : 0;
+        this._applyInput(name);
     }
 
     _applyInput(name) {
-        const l = this.getLine(name);
-        if (l && this._gpioSet && l.input !== this._inputs[name])
-            this._gpioSet(l.line, this._inputs[name]);
+        const label = this.options.lines[name] || name;
+        const m = /^GPIO(\d+)$/.exec(label);
+        if (!m || !this._hw)
+            return;
+        const line = Number(m[1]);
+        const l = this.gpio[line];
+        if (l)
+            l.input = this._inputs[name];
+        this._hw.write(JSON.stringify({ type: "gpio", op: this._inputs[name] ? "press" : "release", line: line }) + "\n")
+            .catch(function() {});
     }
 
-    /* Press a button for ms milliseconds */
     press(name, ms) {
         const vm = this;
         this.setInput(name, 1);
@@ -307,131 +261,371 @@ class NervesVM extends EventTarget {
         this._i2c.delete(address);
     }
 
-    /* Write bytes (a Uint8Array) to the disk at a byte offset that is a
-       multiple of 512, as the guest would: the write is kept with the
-       guest's own (see Persistence in the README). For handing the guest a
-       file, in a part of the disk that it does not use otherwise and that
-       is all zeros in the image (see board.sendUpdate). The guest has to
-       read it past its cache (drop_caches). Resolves when it is written. */
-    async writeDisk(offset, bytes) {
-        const CHUNK = 16 * 512;
-        let done = 0, n, chunk, r, tries;
-        if (!this._diskWrite)
-            throw new Error("NervesVM: the machine is not running");
-        if (offset % 512 !== 0)
-            throw new Error("NervesVM: the offset has to be a multiple of 512");
-        while (done < bytes.length) {
-            n = Math.min(CHUNK, bytes.length - done);
-            chunk = bytes.subarray(done, done + n);
-            if (n % 512 !== 0) {    /* the last sector, padded with zeros */
-                chunk = new Uint8Array(Math.ceil(n / 512) * 512);
-                chunk.set(bytes.subarray(done, done + n));
+    /* --- the firmware: disk image and snapshot --- */
+
+    /* Read firmware.json and open the disk. Its data (and the snapshot, if
+       it will be used) is downloaded before the machine starts. */
+    async _open() {
+        const vm = this, sdk = this._sdk;
+        const url = (f) => new URL(f, document.baseURI).href;
+        const manifest = this.manifest =
+            await (await fetch(url(this.options.manifest), { cache: "no-cache" })).json();
+        const index = await (await fetch(url(manifest.image + ".json"))).json();
+
+        /* the image's data arrives later: reads wait for it */
+        let data = null;
+        const arrived = new Promise(function(resolve, reject) { vm._dataArrived = resolve; vm._dataFailed = reject; });
+        const base = new this._extents.ExtentBase(index, {
+            read: function(off, len) {
+                return data ? data.subarray(off, off + len)
+                            : arrived.then(function(d) { data = d; return d.subarray(off, off + len); });
+            },
+        });
+        let store = null;
+        if (typeof indexedDB != "undefined")
+            store = new sdk.IdbStore(this.options.diskName, { log: function() {} });
+        this._diskDev = await new sdk.CowDisk(base, { store: store, log: function() {} }).open({ onMismatch: "clear" });
+        this.disk = { status: store ? "on" : "off" };
+
+        /* a snapshot fits the disk as it was made: only one nothing was
+           written to */
+        const pristine = this._diskDev.overlayBlocks === 0;
+        const wantSnapshot = this.options.snapshot !== false && manifest.snapshot && pristine;
+        this._setStage("downloading");
+        this._dl = { start: performance.now(), samples: [], lastEmit: 0, loaded: 0,
+                     total: manifest.dataBytes + (wantSnapshot ? manifest.snapshotBytes : 0) };
+        const parts = [this._fetchBytes(url(manifest.image + ".data"), manifest.dataBytes)];
+        if (wantSnapshot)
+            parts.push(this._fetchBytes(url(manifest.snapshot), manifest.snapshotBytes).catch(function(e) {
+                vm._emit("snapshot", { phase: "error", message: e.message || String(e) });
+                return null;
+            }));
+        else if (this.options.snapshot !== false && manifest.snapshot)
+            this._emit("snapshot", { phase: "skipped", message: "the disk has changes from an earlier run" });
+        let got;
+        try {
+            got = await Promise.all(parts);
+        } catch (e) {
+            this._dataFailed(e);
+            throw e;
+        }
+        this._dataArrived(got[0]);
+        data = got[0];
+        this._emitDownload(true);
+        this._snapshotGz = got[1] || null;
+        if (store)
+            this._emit("disk", this.disk);
+    }
+
+    async _fetchBytes(url, expected) {
+        const res = await fetch(url);
+        if (!res.ok)
+            throw new Error("HTTP " + res.status + " for " + url);
+        const out = new Uint8Array(expected);
+        const reader = res.body.getReader();
+        let at = 0;
+        for (;;) {
+            const r = await reader.read();
+            if (r.done)
+                break;
+            if (at + r.value.length > expected)
+                throw new Error(url + " is larger than firmware.json says");
+            out.set(r.value, at);
+            at += r.value.length;
+            this._dl.loaded += r.value.length;
+            this._emitDownload(false);
+        }
+        if (at !== expected)
+            throw new Error(url + " is " + at + " bytes, firmware.json says " + expected);
+        return out;
+    }
+
+    _emitDownload(done) {
+        const d = this._dl, now = performance.now();
+        let rate = null, s0;
+        d.samples.push([now, d.loaded]);
+        while (d.samples.length > 2 && now - d.samples[0][0] > SPEED_WINDOW_MS)
+            d.samples.shift();
+        if (!done && now - d.lastEmit < PROGRESS_EVERY_MS)
+            return;
+        d.lastEmit = now;
+        s0 = d.samples[0];
+        if (now - s0[0] > 200)
+            rate = (d.loaded - s0[1]) / ((now - s0[0]) / 1000);
+        this.download = {
+            loaded: d.loaded, total: d.total,
+            percent: d.total ? Math.min(100, d.loaded / d.total * 100) : 0,
+            bytesPerSecond: rate,
+            secondsLeft: rate ? Math.max(0, (d.total - d.loaded) / rate) : null,
+            elapsed: (now - d.start) / 1000, done: !!done,
+        };
+        this._emit("download", this.download);
+    }
+
+    /* --- running it --- */
+
+    /* Start a machine on the disk: restored from the snapshot (the first
+       one, on a pristine disk), or booted. */
+    async _boot(first) {
+        const vm = this, sdk = this._sdk, disk = this._diskDev;
+        let restore = null, kernel = null;
+        this._bootT0 = performance.now();
+
+        if (first && this._snapshotGz) {
+            this._setStage("restoring");
+            this._emit("snapshot", { phase: "start" });
+            try {
+                const stream = new Blob([this._snapshotGz]).stream().pipeThrough(new DecompressionStream("gzip"));
+                restore = sdk.decodeSnapshot(new Uint8Array(await new Response(stream).arrayBuffer()));
+                /* the same disk content, but this page's disk object */
+                restore.disks = [disk.snapshotState()];
+            } catch (e) {
+                restore = null;
+                this._emit("snapshot", { phase: "error", message: e.message || String(e) });
             }
-            for (tries = 0; ; tries++) {
-                r = this._diskWrite((offset + done) / 512, chunk, chunk.length / 512);
-                if (r !== -1 || tries > 500)
+            this._snapshotGz = null;
+        }
+
+        const boot = await this._loader.nervesBoot(disk, { countBoot: !restore });
+        this.slot = boot.slot;
+        const options = {
+            kernel: boot.kernel ? await this._module(boot.kernel) : undefined,
+            initrd: null,
+            cmdline: boot.cmdline,
+            disks: [disk],
+            i2c: this._i2cBus(),
+            memoryMiB: this.manifest.memoryMiB || 256,
+            memoryFallbackMiB: [],
+        };
+        if (restore) {
+            try {
+                kernel = await sdk.createKernel(Object.assign({}, options, { restore: restore }));
+            } catch (e) {
+                restore = null;
+                this._emit("snapshot", { phase: "error", message: e.message || String(e) });
+            }
+        }
+        if (!kernel)
+            kernel = await sdk.createKernel(options);
+        this.kernel = kernel;
+        /* the kernel has its memory and runs: from here on it is a boot */
+        if (!restore)
+            this._setStage("linux");
+        this._line = "";
+        this._stageIndex = restore ? STAGES.length - 1 : -1;
+        kernel.resize(this.options.cols, this.options.rows);
+        this._listen(kernel);
+        if (!this.powered) {
+            this.powered = true;
+            this._emit("power", { on: true });
+        }
+        if (restore) {
+            /* the console as it was at the snapshot's prompt */
+            if (this.manifest.console)
+                this._consoleOutput(byteString(new TextEncoder().encode(this.manifest.console)), true);
+            this._emit("snapshot", { phase: "restored" });
+            this._setStage("ready", { restored: true });
+            this._wake(kernel);
+        }
+        kernel.onOutput(function(bytes) { vm._consoleOutput(byteString(bytes), false); });
+        kernel.exited.then(function(result) { vm._exited(kernel, result); });
+    }
+
+    /* Compile a kernel once: a reboot into the same slot uses it again */
+    async _module(bytes) {
+        let key = String(bytes.length);
+        if (global.crypto && crypto.subtle)
+            key = byteString(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
+        if (!this._modules.has(key))
+            this._modules.set(key, await this._sdk.loadKernelModule(bytes));
+        return this._modules.get(key);
+    }
+
+    async _exited(kernel, result) {
+        if (this.kernel !== kernel)
+            return;
+        this.kernel = null;
+        this._hw = null;
+        try { await this._diskDev.flush(); } catch (e) { /* kept in memory */ }
+        if (result.kind === "halt" && result.code === 2) {
+            this._emit("reset", {});
+            this._setStage("reset");
+            try {
+                await this._boot(false);
+            } catch (e) {
+                this._emit("error", { message: e.message || String(e) });
+            }
+            return;
+        }
+        this.powered = false;
+        for (const l of this.gpio) {
+            if (l && l.direction !== "none")
+                this._gpioChanged(Object.assign({}, l, { direction: "none", value: 0 }));
+        }
+        if (result.kind === "halt") {
+            this._emit("poweroff", { status: result.code });
+            this._setStage("off");
+        } else {
+            this._emit("error", { message: "the machine stopped: " + result.kind + " (" + (result.reason || result.code) + ")" });
+        }
+        this._emit("power", { on: false });
+    }
+
+    /* --- the board and the firmware's link, over vsock --- */
+
+    _listen(kernel) {
+        const vm = this;
+        kernel.vsock.listen(HW_PORT, function(conn) { vm._hwConnection(kernel, conn); });
+    }
+
+    async _hwConnection(kernel, conn) {
+        const writer = conn.writable.getWriter();
+        const reader = conn.readable.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "", nl, msg;
+        this._hw = writer;
+        for (const name in this._inputs)
+            if (this._inputs[name])
+                this._applyInput(name);
+        try {
+            for (;;) {
+                const r = await reader.read();
+                if (r.done)
                     break;
-                /* the guest waits for a block: after it */
-                await new Promise(function(resolve) { setTimeout(resolve, 10); });
+                buffer += r.value;
+                while ((nl = buffer.indexOf("\n")) >= 0) {
+                    try { msg = JSON.parse(buffer.slice(0, nl)); } catch (e) { msg = null; }
+                    buffer = buffer.slice(nl + 1);
+                    if (msg && this.kernel === kernel)
+                        this._hwMessage(msg);
+                }
             }
-            if (r !== 0)
-                throw new Error("NervesVM: could not write to the disk at " +
-                                (offset + done) + " (" + r + ")");
-            done += n;
+        } catch (e) { /* the machine went away */ }
+        if (this._hw === writer)
+            this._hw = null;
+    }
+
+    _hwMessage(msg) {
+        if (msg.type === "state") {
+            const seen = {};
+            for (const l of msg.lines) {
+                seen[l.line] = true;
+                this._hwLine(l);
+            }
+            for (const l of this.gpio) {
+                if (l && !seen[l.line] && l.direction !== "none")
+                    this._gpioChanged(Object.assign({}, l, { direction: "none", value: 0 }));
+            }
+        } else if (msg.type === "line") {
+            this._hwLine(msg.line);
         }
     }
 
-    /* A network adapter (see net/nerves-net.js) is an object with
-       receive(frame), which gets every Ethernet frame the guest sends, and
-       optionally attach(vm), called once the machine exists. It gives
-       frames to the guest with vm.sendPacket(frame) and sets the link state
-       with vm.setCarrier(up). Pass it as options.network so the guest sees
-       a network interface. */
-    sendPacket(frame) {
-        if (this._netWrite)
-            this._netWrite(frame, frame.length);
+    _hwLine(l) {
+        const name = this._labels[l.label] || l.label;
+        const was = this.gpio[l.line];
+        const direction = !l.used ? "none" : l.direction === "output" ? "out" : "in";
+        const value = l.used ? (l.value ? 1 : 0) : 0;
+        if (was && was.direction === direction && was.value === value)
+            return;
+        this._gpioChanged({ line: l.line, name: name, label: l.label, direction: direction,
+                            value: value, input: this._inputs[name] || 0 });
     }
 
-    setCarrier(up) {
-        if (this._netCarrier)
-            this._netCarrier(up ? 1 : 0);
+    _gpioChanged(info) {
+        const l = Object.assign({}, info, { on: info.direction === "out" && info.value === 1 });
+        this.gpio[l.line] = l;
+        this._emit("gpio", l);
     }
 
-    /* internals */
-
-    _emit(type, detail) {
-        this.dispatchEvent(new CustomEvent(type, { detail: detail }));
+    /* The I2C bus the kernel is given: each message goes to the device
+       attached at its address, or is not acknowledged. */
+    _i2cBus() {
+        const devices = this._i2c;
+        return {
+            write: function(address, data) {
+                const dev = devices.get(address);
+                if (!dev)
+                    return false;
+                if (dev.write)
+                    dev.write(data);
+                return true;
+            },
+            read: function(address, length) {
+                const dev = devices.get(address);
+                const bytes = new Uint8Array(length);
+                if (!dev)
+                    return null;
+                if (dev.read)
+                    bytes.set(Array.from(dev.read(length) || []).slice(0, length));
+                return bytes;
+            },
+        };
     }
+
+    /* Tell the firmware of a restored machine to take up its buttons. The
+       guest agent connects again after a restore, which exec() waits for. */
+    async _wake(kernel) {
+        const wake = this.options.wake;
+        if (!wake || !wake.length)
+            return;
+        for (let attempt = 0; attempt < 5 && this.kernel === kernel; attempt++) {
+            try {
+                const r = await kernel.exec(wake[0], wake.slice(1));
+                if (r.exitCode === 0)
+                    return;
+            } catch (e) { /* the agent is not there yet */ }
+            await new Promise(function(resolve) { setTimeout(resolve, 300); });
+        }
+        if (this.kernel === kernel)
+            console.warn("NervesVM: could not wake the firmware's buttons");
+    }
+
+    /* --- console, stages, events --- */
 
     _now() {
         return performance.now() - this._t0;
     }
 
-    _boot() {
-        const M = global.Module;
-        const url = new URL(this.options.config, document.baseURI).href;
-        const net = this.options.network;
-        this._queueChar = M.cwrap("console_queue_char", null, ["number"]);
-        this._netWrite = M.cwrap("net_write_packet", null, ["array", "number"]);
-        this._netCarrier = M.cwrap("net_set_carrier", null, ["number"]);
-        this._gpioSet = M.cwrap("gpio_set_input", null, ["number", "number"]);
-        this._diskWrite = M.cwrap("disk_write", "number", ["number", "array", "number"]);
-        M.ccall("vm_start", null,
-                ["string", "number", "string", "string", "number", "number", "number"],
-                [url, this.options.memory, this.options.cmdline, null, 0, 0, net ? 1 : 0]);
-        if (net) {
-            this._network = net;
-            if (net.attach)
-                net.attach(this);
-        }
+    _emit(name, detail) {
+        this.dispatchEvent(new CustomEvent(name, { detail: detail }));
     }
 
     _setStage(stage, extra) {
         const previous = this.stage;
-        const now = this._now();
         this.stage = stage;
         this._emit("stage", Object.assign({
             stage: stage,
             label: LABELS[stage] || stage,
             previous: previous,
-            time: now,
+            time: this._now(),
             sinceBoot: performance.now() - this._bootT0,
             slot: this.slot,
         }, extra || {}));
     }
 
-    _consoleOutput(str) {
+    _consoleOutput(str, replayed) {
         let nl, line;
         this._transcript += str;
         if (this._transcript.length > TRANSCRIPT_MAX)
             this._transcript = this._transcript.substring(this._transcript.length - TRANSCRIPT_MAX / 2);
-        this._emit("console", { data: str, replayed: this._replaying });
+        this._emit("console", { data: str, replayed: !!replayed });
         this._line += str;
         while ((nl = this._line.indexOf("\n")) >= 0) {
             line = plain(this._line.substring(0, nl));
             this._line = this._line.substring(nl + 1);
-            this._addLine(line);
+            this.log.push({ time: this._now(), text: line });
+            if (this.log.length > this.options.logLines)
+                this.log.shift();
+            this._emit("line", { text: line, time: this._now() });
+            if (!replayed)
+                this._matchStage(line, false);
         }
         /* a prompt does not end with a newline */
-        if (this._line.length > 0 && this._line.length < 256)
+        if (!replayed && this._line.length > 0 && this._line.length < 256)
             this._matchStage(plain(this._line), true);
     }
 
-    _addLine(text) {
-        const entry = { time: this._now(), text: text };
-        this.log.push(entry);
-        if (this.log.length > this.options.logLines)
-            this.log.splice(0, this.log.length - this.options.logLines);
-        this._emit("line", entry);
-        const m = /^Booting Nerves slot (\w+)/.exec(text);
-        if (m)
-            this.slot = m[1];
-        this._matchStage(text, false);
-    }
-
     _matchStage(text, partial) {
-        if (this._replaying)
-            return;
         for (let i = this._stageIndex + 1; i < STAGES.length; i++) {
             const s = STAGES[i];
             if (partial && !s.prompt)
@@ -443,363 +637,11 @@ class NervesVM extends EventTarget {
             }
         }
     }
-
-    _reset() {
-        this._stageIndex = -1;
-        this._bootT0 = performance.now();
-        this.slot = null;
-        this._emit("reset", {});
-        this._setStage("reset");
-    }
-
-    _powerOff(status) {
-        this._emit("poweroff", { status: status });
-        this._setStage("off");
-        this._running = false;
-        this._setPower(false);
-    }
-
-    _setPower(on) {
-        if (this.powered === on)
-            return;
-        this.powered = on;
-        this._emit("power", { on: on });
-    }
-
-    /* a line changed, or is announced (see gpio_line_changed in lib.js) */
-    _gpioChanged(info) {
-        const l = Object.assign({}, info, {
-            on: info.direction === "out" && info.value === 1,
-        });
-        /* no calls into the emulator from here: this runs inside it, during
-           a reset or a snapshot restore */
-        this.gpio[l.line] = l;
-        this._emit("gpio", l);
-    }
-
-    /* one I2C message: true if a device answered (data is filled for a
-       read) */
-    _i2cTransfer(address, isRead, data) {
-        const dev = this._i2c.get(address);
-        let bytes;
-        if (!dev)
-            return false;
-        if (!isRead) {
-            if (dev.write)
-                dev.write(data);
-            return true;
-        }
-        bytes = dev.read ? dev.read(data.length) : null;
-        if (bytes)
-            data.set(Array.from(bytes).slice(0, data.length));
-        return true;
-    }
-
-    /* snapshot restore (see snapshot_fetch in tinyemu's js/lib.js) */
-    _snapshot(info) {
-        const now = performance.now();
-        const snap = this._snap;
-        let d, extra, rate = null, s0;
-
-        switch (info.phase) {
-        case "start":
-            this._snap = { start: now, samples: [], loaded: 0, total: info.total || 0, done: false };
-            if (!this._waitingDisk)
-                this._setStage("restoring");
-            this._emit("snapshot", { phase: "start", url: info.url });
-            this._updateDownload(true);
-            return;
-        case "progress":
-            if (!snap)
-                return;
-            /* a server that sends it with Content-Encoding: gzip gives the
-               compressed size, and the browser the decoded bytes */
-            if (info.total && info.loaded > info.total)
-                info.total = 0;
-            snap.loaded = info.loaded;
-            snap.total = info.total;
-            this._updateDownload(false);
-            snap.samples.push([now, info.loaded]);
-            while (snap.samples.length > 2 && now - snap.samples[1][0] >= SPEED_WINDOW_MS)
-                snap.samples.shift();
-            s0 = snap.samples[0];
-            if (now - s0[0] >= 200)
-                rate = (info.loaded - s0[1]) * 1000 / (now - s0[0]);
-            this._emit("snapshot", {
-                phase: "progress", url: info.url,
-                loaded: info.loaded, total: info.total,
-                percent: info.total ? 100 * info.loaded / info.total : null,
-                bytesPerSecond: rate,
-                secondsLeft: rate && info.total ? (info.total - info.loaded) / rate : null,
-                elapsed: (now - snap.start) / 1000,
-            });
-            return;
-        case "restored":
-            d = (now - (snap ? snap.start : now)) / 1000;
-            try {
-                extra = JSON.parse(new TextDecoder().decode(info.extra));
-            } catch (e) {
-                extra = {};
-            }
-            /* shown when the machine runs (_run) */
-            this._restoredExtra = extra;
-            if (snap) {
-                snap.loaded = info.loaded;
-                snap.total = info.total && info.total >= info.loaded ? info.total : info.loaded;
-                snap.done = true;
-                this._updateDownload(true);
-            }
-            this._emit("snapshot", {
-                phase: "restored", url: info.url,
-                loaded: info.loaded,
-                total: info.total && info.total >= info.loaded ? info.total : info.loaded,
-                percent: 100, elapsed: d,
-                bytesPerSecond: d > 0 ? info.loaded / d : null,
-                secondsLeft: 0,
-            });
-            return;
-        default: /* skipped, error: the machine boots */
-            this._snap = null;
-            this._updateDownload(true);
-            this._emit("snapshot", { phase: info.phase, url: info.url,
-                                     message: info.message });
-            return;
-        }
-    }
-
-    /* what the machine waits for before it runs */
-    _waiting(info) {
-        this._waitingDisk = info.disk;
-        if (info.disk)
-            this._setStage("downloading");
-    }
-
-    /* the machine starts */
-    _run(info) {
-        const extra = this._restoredExtra;
-        this._waitingDisk = false;
-        this._running = true;
-        this._setPower(true);
-        /* the levels the page drives, over what a snapshot restored */
-        for (const name in this._inputs)
-            this._applyInput(name);
-        if (!info.restored || !extra)
-            return;
-        this._restoredExtra = null;
-        /* show what the console showed when the snapshot was taken */
-        if (extra.slot)
-            this.slot = extra.slot;
-        if (extra.console) {
-            this._replaying = true;
-            try {
-                this._consoleOutput(extra.console);
-            } finally {
-                this._replaying = false;
-            }
-        }
-        this._stageIndex = STAGES.length - 1;
-        this._setStage("ready", { restored: true });
-    }
-
-    /* everything downloaded: the disk image, and the snapshot if one is
-       restored */
-    _updateDownload(force) {
-        const dl = this._dl;
-        const img = this.progress;
-        const snap = this._snap;
-        const now = performance.now();
-        let loaded = 0, total = 0, rate = null, s0, done, p;
-
-        if (dl.finished)
-            return;
-        if (!dl.start)
-            dl.start = now;
-        if (img) {
-            loaded += img.loaded;
-            total += img.total;
-        }
-        if (snap) {
-            loaded += snap.loaded;
-            total += Math.max(snap.total, snap.loaded);
-        }
-        done = !!(img && img.done) && (!snap || snap.done);
-        dl.samples.push([now, loaded]);
-        while (dl.samples.length > 2 && now - dl.samples[1][0] >= SPEED_WINDOW_MS)
-            dl.samples.shift();
-        s0 = dl.samples[0];
-        if (now - s0[0] >= 200)
-            rate = (loaded - s0[1]) * 1000 / (now - s0[0]);
-        p = {
-            loaded: loaded,
-            total: total,
-            percent: total > 0 ? Math.min(100, 100 * loaded / total) : 0,
-            bytesPerSecond: rate,
-            secondsLeft: rate && rate > 0 ? (total - loaded) / rate : null,
-            elapsed: (now - dl.start) / 1000,
-            done: done,
-        };
-        if (done) {
-            dl.finished = true;
-            p.percent = 100;
-            p.secondsLeft = 0;
-            p.bytesPerSecond = loaded * 1000 / Math.max(1, now - dl.start);
-        }
-        this.download = p;
-        if (dl.timer !== null) {
-            clearTimeout(dl.timer);
-            dl.timer = null;
-        }
-        if (force || done || now - dl.lastEmit >= PROGRESS_EVERY_MS) {
-            dl.lastEmit = now;
-            this._emit("download", p);
-        } else {
-            const vm = this;
-            dl.timer = setTimeout(function() {
-                dl.timer = null;
-                dl.lastEmit = performance.now();
-                vm._emit("download", vm.download);
-            }, PROGRESS_EVERY_MS - (now - dl.lastEmit));
-        }
-    }
-
-    _diskPersist(info) {
-        this.disk = { status: info.status, savedBytes: info.saved_bytes,
-                      restoredBytes: info.restored_bytes };
-        this._emit("disk", this.disk);
-    }
-
-    /* disk image download */
-
-    _diskInfo(info) {
-        /* the disk's size in bytes */
-        this.diskBytes = info.blockBytes * info.blocks;
-        this._image = {
-            prefix: info.url,
-            blockBytes: info.blockBytes,
-            blocksTotal: info.blocks - info.zeroBlocks,
-            done: new Set(),
-            doneBytes: 0,
-            inFlight: new Map(),   /* request id -> {block, loaded} */
-            samples: [],
-            start: performance.now(),
-            timer: null,
-            lastEmit: 0,
-            finished: false,
-        };
-        this._updateProgress(true);
-    }
-
-    _fetch(ev) {
-        const img = this._image;
-        let m, r;
-        if (!img || ev.url.indexOf(img.prefix) != 0)
-            return;
-        m = /blk(\d+)\.bin$/.exec(ev.url);
-        if (!m)
-            return;
-        switch (ev.phase) {
-        case "start":
-            img.inFlight.set(ev.id, { block: m[1] | 0, loaded: 0 });
-            return;
-        case "progress":
-            r = img.inFlight.get(ev.id);
-            if (r)
-                r.loaded = ev.loaded;
-            break;
-        case "done":
-        case "error":
-            r = img.inFlight.get(ev.id);
-            img.inFlight.delete(ev.id);
-            /* a 404 is a block of zeros that blk.txt did not list: it is
-               part of the image all the same */
-            if (r && !img.done.has(r.block) &&
-                (ev.phase == "done" || ev.status == 404)) {
-                img.done.add(r.block);
-                img.doneBytes += img.blockBytes;
-            } else if (ev.phase == "error") {
-                this._emit("error", { message: "could not load " + ev.url +
-                                      " (HTTP " + ev.status + ")" });
-            }
-            break;
-        }
-        this._updateProgress(false);
-    }
-
-    _updateProgress(force) {
-        const img = this._image;
-        const now = performance.now();
-        let loaded = img.doneBytes, total, rate = null, left = null, s0, p;
-
-        img.inFlight.forEach(function(r) {
-            if (!img.done.has(r.block))
-                loaded += Math.min(r.loaded, img.blockBytes);
-        });
-        total = img.blocksTotal * img.blockBytes;
-        loaded = Math.min(loaded, total);
-
-        img.samples.push([now, loaded]);
-        while (img.samples.length > 2 && now - img.samples[1][0] >= SPEED_WINDOW_MS)
-            img.samples.shift();
-        s0 = img.samples[0];
-        if (now - s0[0] >= 200)
-            rate = (loaded - s0[1]) * 1000 / (now - s0[0]);
-        if (rate && rate > 0)
-            left = (total - loaded) / rate;
-
-        p = {
-            loaded: loaded,
-            total: total,
-            percent: total > 0 ? 100 * loaded / total : 100,
-            bytesPerSecond: rate,
-            secondsLeft: left,
-            blocksLoaded: img.done.size,
-            blocksTotal: img.blocksTotal,
-            elapsed: (now - img.start) / 1000,
-            done: img.done.size >= img.blocksTotal,
-        };
-        if (img.finished)
-            return;
-        this.progress = p;
-        if (p.done) {
-            img.finished = true;
-            p.secondsLeft = 0;
-            p.bytesPerSecond = loaded * 1000 / Math.max(1, now - img.start);
-        }
-        if (img.timer !== null) {
-            clearTimeout(img.timer);
-            img.timer = null;
-        }
-        this._updateDownload(force || p.done);
-        if (force || p.done || now - img.lastEmit >= PROGRESS_EVERY_MS) {
-            img.lastEmit = now;
-            this._emit("progress", p);
-        } else {
-            /* deliver the latest numbers even if nothing else arrives */
-            const vm = this;
-            img.timer = setTimeout(function() {
-                img.timer = null;
-                img.lastEmit = performance.now();
-                vm._emit("progress", vm.progress);
-            }, PROGRESS_EVERY_MS - (now - img.lastEmit));
-        }
-    }
 }
 
-function loadScript(src)
-{
-    return new Promise(function(resolve, reject) {
-        const script = document.createElement("script");
-        script.src = src;
-        script.onload = function() { resolve(); };
-        script.onerror = function() { reject(new Error("could not load " + src)); };
-        document.head.appendChild(script);
-    });
-}
-
-/* An I2C device with byte registers, as most sensors are: a write sets
-   the register pointer (its first byte) and writes the rest from there, a
-   read reads from the pointer; both move it on. refresh() runs before
-   each read, for live values. */
+/* A device with registers, for attachI2C: the first byte of a write is the
+   register pointer, the rest goes into the registers; a read returns the
+   registers from the pointer on. As in ../nerves-vm.js. */
 class I2CRegisters {
     constructor(size) {
         this.registers = new Uint8Array(size || 256);
@@ -844,8 +686,7 @@ class I2CRegisters {
 }
 
 NervesVM.I2CRegisters = I2CRegisters;
-NervesVM.STAGES = ["loading"].concat(STAGES.map(function(s) { return s.stage; }));
-NervesVM.plain = plain;
+NervesVM.machine = "unkernel";
 global.NervesVM = NervesVM;
 
 })(window);
