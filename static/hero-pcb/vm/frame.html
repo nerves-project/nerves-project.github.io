@@ -8,11 +8,12 @@
   The machine of the hero's live demo, in a frame of its own (../nerves-demo.js makes it).
 
   One page runs one machine, for as long as the page lives: the emulator keeps its state in
-  globals and cannot start twice. So the demo's power switch removes this frame (a power cut)
+  globals and cannot start twice (unkernel runs one kernel at a time, and a new frame is a
+  clean start). So the demo's power switch removes this frame (a power cut)
   and makes a new one (power on). Being its own document, the terminal's key handling also stays
-  out of the site's page, and nerves.cfg finds its disk image beside this file.
+  out of the site's page, and the firmware is found beside this file (firmware.json).
 
-  This file is not part of jsnerves: tools/pcb-hero/sync_jsnerves.sh leaves it in place.
+  This file is not part of jsnerves: tools/pcb-hero/build_demo.sh leaves it in place.
 
   The parent reads window.nervesVM and window.nervesBoard, wires the board to them and then
   calls window.powerOn().
@@ -56,7 +57,7 @@
   // "?fresh": start from the pristine disk image (and so from its snapshot), without what an
   // earlier visit wrote to the disk
   var fresh = location.search.indexOf("fresh") >= 0;
-  var vm = window.nervesVM = new NervesVM({ config: "nerves.cfg", cols: cols, rows: rows, resetDisk: fresh });
+  var vm = window.nervesVM = new NervesVM({ cols: cols, rows: rows, resetDisk: fresh });
   window.nervesBoard = NervesBoard.attach(vm);
 
   var term = new Term(cols, rows, function(str) { vm.write(str); }, 5000);

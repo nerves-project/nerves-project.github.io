@@ -6,13 +6,15 @@
 // board's plates smack together and it turns top down: its buttons press GPIO lines of the
 // machine, its LEDs follow them, its temperature sensor answers on I2C, its power switch cuts
 // the power and gives it back, and a card under its storage chip updates the firmware: a delta
-// of about 140 KB is fetched, written to the machine's disk and applied by fwup, and the machine
+// of about 20 KB is fetched, handed to the machine as a file and applied by fwup, and the machine
 // reboots into the other slot (vm/updates/, see "Firmware updates" in jsnerves' README).
 //
-// The machine is jsnerves (vm/, copied by tools/pcb-hero/sync_jsnerves.sh): TinyEMU compiled to
-// WebAssembly, emulating a RISC-V board that boots a Nerves firmware. It runs in a frame of its
-// own (vm/frame.html), because one document can run one machine once: power off removes the
-// frame, power on makes a new one. Nothing of it loads until the sign is clicked.
+// The machine is jsnerves' unkernel machine (vm/, built by tools/pcb-hero/build_demo.sh): Linux
+// compiled to WebAssembly with an aarch64 emulator under the Nerves user space
+// (nerves_system_unkernel). It needs WebAssembly JSPI; a browser without it gets a message in
+// place of the terminal. It runs in a frame of its own (vm/frame.html), because a frame is a
+// clean start for a machine: power off removes the frame, power on makes a new one. Nothing of
+// it loads until the sign is clicked.
 //
 // Usage:
 //   import { mountNervesDemo } from './nerves-demo.js';
@@ -23,6 +25,11 @@
 // so button presses show).
 
 const VM_URL = new URL('./vm/', import.meta.url);
+
+// unkernel's kernel suspends into JavaScript with WebAssembly JSPI
+const hasJspi = () => typeof WebAssembly === 'object' &&
+  typeof WebAssembly.Suspending === 'function' && typeof WebAssembly.promising === 'function';
+const NO_JSPI = 'This browser cannot run it yet: the demo needs WebAssembly JSPI, which is in Chrome and Edge 137, Firefox 153 and Safari 27, and later.';
 
 // what the firmware calls the board's lines (vm/board.js), by the hero's names for its parts
 const LEDS = ['power', 'ready', 'slotA', 'slotB'];
@@ -263,6 +270,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     const again = state.everOn;
     state.everOn = true;
     showLoader(again ? 'Powering up…' : 'Fetching a Nerves device…', 'loading the emulator');
+    if (!hasJspi()) { fail(NO_JSPI); return; }
     screen.hidden = false;
     size();
     state.status = '';

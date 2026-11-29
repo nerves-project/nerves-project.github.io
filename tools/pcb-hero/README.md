@@ -34,9 +34,15 @@ Prototype page: `/hero-pcb/` (`static/hero-pcb/index.html`).
 ## The live demo
 
 A "Try Me" sign points at one of the board's buttons. Clicking it (or the button) starts
-[jsnerves](https://github.com/lawik/jsnerves): a RISC-V machine emulated in WebAssembly that
-runs a Nerves firmware, restored from a snapshot so it is at the IEx prompt as soon as it has
-downloaded (about 40 MB, fetched only on that click).
+[jsnerves](https://github.com/lawik/jsnerves)' unkernel machine:
+[unkernel](https://github.com/pithings/unkernel) is Linux compiled to WebAssembly, with an
+aarch64 emulator under the Nerves user space, and the Nerves system for it is Steffen Deusch's
+[nerves_system_unkernel](https://github.com/SteffenDE/nerves_system_unkernel). It runs a Nerves
+firmware, restored from a snapshot so it is at the IEx prompt as soon as it has downloaded
+(about 43 MB, fetched only on that click).
+
+unkernel needs WebAssembly JSPI: Chrome or Edge 137, Firefox 153, Safari 27, or later. In a
+browser without it the panel says so and nothing is downloaded.
 
 - `nerves-demo.js` opens a panel over the hero's left side (on small screens, in place of the
   copy above the board): a progress bar while the firmware downloads, then the terminal.
@@ -50,29 +56,31 @@ downloaded (about 40 MB, fetched only on that click).
   | SW3 (slide switch) | the power switch, as on the real board: off cuts the machine's power, on starts it again |
   | D18 (white) | power: lit while the machine runs |
   | D2 (green), D3 (red) | `LED_READY`, `LED_SLOT_A`, driven by the firmware |
-  | U12 (TMP103) | an I2C temperature sensor at `0x70`; a slider on the board sets what it reads |
-  | U9 (the SD NAND the firmware is on) | a card under it says which firmware runs and offers "Update to v1.2.3", "Downgrade to v1.2.2" and "Revert to previous" |
+  | U12 (TMP103) | an I2C temperature sensor at `0x70`; a slider on the board sets what it reads (the machine's I2C adapter is a virtio one, whose devices are the page's) |
+  | U9 (the SD NAND the firmware is on) | a card under it says which firmware runs and offers "Update to v1.3.1", "Downgrade to v1.3.0" and "Revert to previous" |
 
   The firmware's frame-rate sensor (I2C `0x10`, `WebDemoNerves.Board.fps()`) is there too; it
   has no part. `LED_SLOT_B` has no LED on this board and `BUTTON_3` no button.
 - The machine runs in a frame of its own (`vm/frame.html`, which is the site's, not jsnerves'):
-  a document can run one machine once, so power off removes the frame and power on makes a new
-  one. A machine that wrote to its disk boots for real when it gets power back (15 to 20 s,
+  a frame is a clean start for a machine, so power off removes the frame and power on makes a
+  new one. A machine that wrote to its disk boots for real when it gets power back (about 8 s,
   log in the terminal); one that did not is restored from the snapshot again.
-- Firmware updates are real: the page fetches a fwup delta (about 140 KB, `vm/updates/`), writes
-  it to a scratch area of the machine's disk, and the firmware applies it with fwup to the slot
-  that is not running and reboots into it. The new firmware validates itself a few seconds after
+- Firmware updates are real: the page fetches a fwup delta (about 20 KB, `vm/updates/`), writes
+  it to a file in the machine, and the firmware applies it with fwup to the slot that is not
+  running and reboots into it (about 10 s). The new firmware validates itself about 10 s after
   it is up; until then the card offers nothing. Revert switches back to the other slot.
-  The 1.2.3 firmware gives the green LED a heartbeat, so the difference shows on the board.
+  The 1.3.1 firmware gives the green LED a heartbeat, so the difference shows on the board.
 - Without WebGPU the terminal still opens, with the LEDs and buttons in a strip under it.
 - The log is attached to the console when the prompt is ready (`RingLogger.attach()`), so that
   a button press shows at once.
 
-`static/hero-pcb/vm/` is a copy of what jsnerves serves (emulator, `nerves-vm.js`, `board.js`,
-terminal, OpenSBI, U-Boot, the disk image in blocks, its snapshot and the firmware updates).
-It is built from the sources pinned in `tools/pcb-hero/demo-sources.env`: the emulator, jsnerves
-and the firmware versions (the first is the one in the disk image, the page offers updates to
-the others). To change what the demo runs, change a pin:
+`static/hero-pcb/vm/` is what jsnerves' `build_site.sh` writes (`nerves-vm.js`,
+`board.js`, the terminal, the unkernel SDK, the system's boot loader, the disk image, its
+snapshot and the firmware updates), plus the site's `frame.html`. It is built from the sources
+pinned in `tools/pcb-hero/demo-sources.env`: jsnerves and the firmware versions (the first is
+the one in the disk image, the page offers updates to the others). The Nerves system, the
+kernel and the unkernel SDK are whatever the firmware's `mix.exs` asks for. To change what the
+demo runs, change a pin:
 
 - On `main`, or with a manual run, the `hero demo` workflow (`.github/workflows/hero-demo.yml`)
   rebuilds `vm/` and opens a pull request with it. A pull request that changes a pin gets a
@@ -80,19 +88,26 @@ the others). To change what the demo runs, change a pin:
 - Locally, `tools/pcb-hero/build_demo.sh` does the same build (see its header for what it needs).
   With `DEMO_OUT=<directory>` the result goes there instead of into the site.
 
-A disk image has a new id with every build, so a rebuild replaces all of `vm/disk/`.
-
-To copy from a jsnerves checkout you built yourself (after `extract_firmware.sh` and
-`tools/make_deltas.exs` there):
+The pins are empty for now: the commits of jsnerves and of the firmware that this needs are
+not pushed yet, and while a pin is empty the build does nothing. Until then, build from
+local checkouts:
 
 ```sh
-tools/pcb-hero/sync_jsnerves.sh ../jsnerves
+JSNERVES_DIR=../jsnerves \
+DEMO_FIRMWARE_FILES="1.3.0.fw 1.3.1.fw" \
+DEMO_SYSTEM_DIR=../web-demo-nerves/deps/nerves_system_unkernel \
+  tools/pcb-hero/build_demo.sh
 ```
 
+A disk image has a new id with every build, so a rebuild replaces `vm/firmware/`. The snapshot
+is made in Node.js, without a browser; Node 25 or later has the WebAssembly JSPI that needs,
+and the build passes Node 24 the flag for it.
+
 `vm/VERSION` records what the copy was built from. The firmware is
-[web-demo-nerves](https://github.com/lawik/web-demo-nerves) on
-[nerves_system_jslinux](https://github.com/underjord/nerves_system_jslinux); the emulator is
-built from [TinyEMU](https://github.com/lawik/TinyEMU) (branch `emscripten-modern`, MIT).
+[web-demo-nerves](https://github.com/lawik/web-demo-nerves), on
+[lawik/nerves_system_unkernel](https://github.com/lawik/nerves_system_unkernel), a fork of the
+system with an I2C adapter. unkernel is by Pooya Parsa (MIT;
+its kernel is Linux, GPL-2.0).
 
 ## Regenerating the board data
 
