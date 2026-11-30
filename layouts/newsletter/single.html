@@ -3,8 +3,11 @@
 {{- $issues := where $items "kind" "newsletter" -}}
 {{- $n := 0 -}}
 {{- with .Params.aliases }}{{ $n = int (index . 0) }}{{ end -}}
-{{- $prev := "" -}}{{- with sort (where $issues "n" "lt" $n) "n" "desc" }}{{ $prev = index . 0 }}{{ end -}}
-{{- $next := "" -}}{{- with sort (where $issues "n" "gt" $n) "n" "asc" }}{{ $next = index . 0 }}{{ end -}}
+{{- /* neighbours by date, not by number: issues found later by bin/sync_newsletters get the next free number */ -}}
+{{- $at := -1 -}}
+{{- range $i, $it := $issues }}{{ if eq $it.page $ }}{{ $at = $i }}{{ end }}{{ end -}}
+{{- $prev := "" -}}{{- if and (ge $at 0) (lt (add $at 1) (len $issues)) }}{{ $prev = index $issues (add $at 1) }}{{ end -}}
+{{- $next := "" -}}{{- if gt $at 0 }}{{ $next = index $issues (sub $at 1) }}{{ end -}}
 {{- $body := partial "blog/issue-body.html" . -}}
 {{- $nl := hugo.Data.blog.newsletter -}}
 

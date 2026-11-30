@@ -1,0 +1,138 @@
+#! /usr/bin/env elixir
+
+usage = """
+Adds Nerves Newsletter issues that are listed in the archive on underjord.io
+but missing from content/newsletter.
+
+Issues are matched to existing pages by title. Missing ones are added oldest
+first and numbered the way ./bin/add_newsletter does it: one more than the
+highest issue number already on the site.
+
+The email markup is stripped and click-tracking links are resolved, the same
+way ./bin/add_newsletter does it. Pass --raw to keep the email HTML as-is.
+
+./bin/sync_newsletters [--dry-run] [--raw]
+"""
+
+Mix.install([
+  {:req, "~> 0.5"},
+  {:floki, "~> 0.38"},
+  {:jason, "~> 1.4"}
+])
+
+Code.require_file("newsletter_cleaner.exs", __DIR__)
+
+{opts, _} =
+  OptionParser.parse!(System.argv(), strict: [dry_run: :boolean, help: :boolean, raw: :boolean])
+
+if opts[:help] do
+  IO.puts(usage)
+  System.halt(0)
+end
+
+content = Path.join(File.cwd!(), "content/newsletter")
+
+unless File.dir?(content) do
+  IO.puts([IO.ANSI.red(), "sync_newsletters must be run from the repo root (i.e. ./bin/sync_newsletters)", IO.ANSI.default_color()])
+  System.halt(1)
+end
+
+base_url = "https://underjord.io"
+archive_url = base_url <> "/nerves-newsletter-archive.html"
+
+# Titles differ in punctuation and casing between sources, so compare letters and digits only
+normalize = fn title -> title |> String.downcase() |> String.replace(~r/[^a-z0-9]/u, "") end
+
+IO.puts("|- Reading #{archive_url}")
+
+# Each issue is listed as:
+#   <li><a href="/newsletters/nerves/nerves-newsletter-117.html">117. Title</a> 2026-10-29 10:59:00</li>
+# Campaign Monitor numbering mistakes show up as "10*. Title (oops, numbering fail)".
+listed =
+  Req.get!(archive_url).body
+  |> Floki.parse_document!()
+  |> Floki.find("li")
+  |> Enum.flat_map(fn li ->
+    with [a] <- Floki.find(li, "a[href^='/newsletters/nerves/']"),
+         [href] <- Floki.attribute(a, "href"),
+         [_, title] <- Regex.run(~r/^\d+\*?\.\s+(.+)$/s, String.trim(Floki.text(a))),
+         [_, date] <- Regex.run(~r/(\d{4}-\d{2}-\d{2}) \d{2}:\d{2}:\d{2}\s*$/, Floki.text(li)) do
+      title = title |> String.trim() |> String.replace_suffix(" (oops, numbering fail)", "")
+      [%{title: title, date: date, url: base_url <> href}]
+    else
+      _ -> []
+    end
+  end)
+
+if listed == [] do
+  IO.puts([IO.ANSI.red(), "Found no issues on #{archive_url}, has the page changed?", IO.ANSI.default_color()])
+  System.halt(1)
+end
+
+existing =
+  for path <- Path.wildcard(Path.join(content, "2*.html")) do
+    front = File.read!(path)
+    [title] = Regex.run(~r/^title: (.*)$/m, front, capture: :all_but_first)
+
+    title =
+      case Jason.decode(title) do
+        {:ok, decoded} when is_binary(decoded) -> decoded
+        _ -> title
+      end
+
+    number =
+      case Regex.run(~r/aliases:\r?\n  - (\d+)/, front, capture: :all_but_first) do
+        [num] -> String.to_integer(num)
+        nil -> nil
+      end
+
+    %{title: normalize.(title), number: number}
+  end
+
+known = MapSet.new(existing, & &1.title)
+missing = listed |> Enum.reject(&MapSet.member?(known, normalize.(&1.title))) |> Enum.sort_by(& &1.date)
+
+IO.puts("|- #{length(listed)} issues listed, #{length(existing)} on the site, #{length(missing)} missing")
+
+highest = existing |> Enum.map(& &1.number) |> Enum.reject(&is_nil/1) |> Enum.max()
+
+for {issue, number} <- Enum.with_index(missing, highest + 1) do
+  slug = issue.title |> String.downcase() |> String.replace(~r/[^a-z0-9]+/u, "-") |> String.trim("-")
+  path = Path.join(content, "#{issue.date}-#{slug}.html")
+
+  IO.puts("|- Issue #{number}: #{issue.title} (#{issue.date}) -> #{Path.relative_to_cwd(path)}")
+
+  unless opts[:dry_run] do
+    body = Req.get!(issue.url).body
+
+    {html, summary} =
+      if opts[:raw] do
+        html =
+          body
+          |> Floki.parse_document!()
+          |> Floki.filter_out("meta[name='robots']")
+          |> Floki.raw_html(pretty: true)
+
+        {html, ""}
+      else
+        cache = Path.join(System.tmp_dir!(), "nerves-newsletter-links.json")
+        links = body |> NewsletterCleaner.tracking_links() |> NewsletterCleaner.Links.resolve(cache)
+        %{html: html, summary: summary} = NewsletterCleaner.clean(body, resolve_link: &Map.get(links, &1, &1))
+        {html, summary}
+      end
+
+    front_matter = """
+    ---
+    title: #{Jason.encode!(issue.title)}
+    date: #{issue.date}
+    aliases:
+      - #{number}
+    #{if summary != "", do: "description: #{Jason.encode!(summary)}\n"}---
+    """
+
+    # :exclusive refuses to overwrite a page whose title no longer matches the archive
+    File.write!(path, [front_matter, "\n", html, "\n"], [:exclusive])
+  end
+end
+
+IO.puts([IO.ANSI.green(), "|- Done!", IO.ANSI.default_color()])

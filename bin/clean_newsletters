@@ -1,0 +1,86 @@
+#! /usr/bin/env elixir
+
+usage = """
+Strips the email markup out of archived newsletter issues so they read like
+regular pages on the site: no inline styles, email classes, spacer blocks,
+logo header, unsubscribe footer or recurring "how to help" sections.
+Campaign Monitor click-tracking links are replaced with where they point.
+
+Files are rewritten in place. Issues that are already clean are skipped.
+
+./bin/clean_newsletters [FILE...] [options]
+
+With no files, cleans every issue in content/newsletter.
+
+Options:
+  --keep-boilerplate   keep the recurring "Supporting the Nerves project" etc. sections
+  --no-resolve-links   leave click-tracking links alone (no network access)
+  --link-cache PATH    where resolved links are cached
+                       (default: #{Path.join(System.tmp_dir!(), "nerves-newsletter-links.json")})
+"""
+
+Mix.install([
+  {:req, "~> 0.5"},
+  {:floki, "~> 0.38"}
+])
+
+Code.require_file("newsletter_cleaner.exs", __DIR__)
+
+{opts, files} =
+  OptionParser.parse!(System.argv(),
+    strict: [
+      help: :boolean,
+      keep_boilerplate: :boolean,
+      resolve_links: :boolean,
+      link_cache: :string
+    ]
+  )
+
+if opts[:help] do
+  IO.puts(usage)
+  System.halt(0)
+end
+
+root = Path.expand("..", __DIR__)
+
+files =
+  if files == [], do: Path.wildcard(Path.join(root, "content/newsletter/2*.html")), else: files
+
+issues =
+  for path <- files do
+    [_, front_matter, body] = path |> File.read!() |> String.split(~r/^---\s*$/m, parts: 3)
+    {path, front_matter, body}
+  end
+
+{todo, done} = Enum.split_with(issues, fn {_, _, body} -> NewsletterCleaner.email_html?(body) end)
+
+if done != [], do: IO.puts("|- Skipping #{length(done)} issues that are already clean")
+
+links =
+  if Keyword.get(opts, :resolve_links, true) do
+    cache = opts[:link_cache] || Path.join(System.tmp_dir!(), "nerves-newsletter-links.json")
+
+    todo
+    |> Enum.flat_map(fn {_, _, body} -> NewsletterCleaner.tracking_links(body) end)
+    |> NewsletterCleaner.Links.resolve(cache)
+  else
+    %{}
+  end
+
+for {path, front_matter, body} <- todo do
+  %{html: html, summary: summary} =
+    NewsletterCleaner.clean(body,
+      resolve_link: &Map.get(links, &1, &1),
+      keep_boilerplate: opts[:keep_boilerplate] || false
+    )
+
+  front_matter =
+    if summary != "" and not (front_matter =~ ~r/^description:/m),
+      do: String.trim_trailing(front_matter) <> "\ndescription: #{JSON.encode!(summary)}\n",
+      else: front_matter
+
+  File.write!(path, ["---", front_matter, "---\n\n", html, "\n"])
+  IO.puts("|- Cleaned #{Path.relative_to(path, root)}")
+end
+
+IO.puts([IO.ANSI.green(), "|- Done! Cleaned #{length(todo)} issues", IO.ANSI.default_color()])

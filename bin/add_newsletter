@@ -10,16 +10,22 @@ in the email at the top where it says "No images? Click here"
 You can optionally include the issue number and date. Otherwise they inferred as the
 next incrementing number and todays current date.
 
-./bin/add_newsletter [URL] --date %Y-%m-%d --number n
+The email markup is stripped and click-tracking links are resolved, the same way
+./bin/clean_newsletters does for the archive. Pass --raw to keep the email HTML as-is.
+
+./bin/add_newsletter [URL] --date %Y-%m-%d --number n [--raw]
 """
 
 ## Dependencies
 Mix.install([
-  {:req, "~> 0.3"},
-  {:floki, "~> 0.34"}
+  {:req, "~> 0.5"},
+  {:floki, "~> 0.38"}
 ])
 
-{opts, [url | _]} = OptionParser.parse!(System.argv(), strict: [date: :string, help: :boolean, number: :integer])
+Code.require_file("newsletter_cleaner.exs", __DIR__)
+
+{opts, [url | _]} =
+  OptionParser.parse!(System.argv(), strict: [date: :string, help: :boolean, number: :integer, raw: :boolean])
 
 if opts[:help] do
   IO.puts(usage)
@@ -31,12 +37,7 @@ unless String.starts_with?(url, "http") do
   System.halt(1)
 end
 
-root = File.cwd!
-
-unless Path.basename(root) == "nerves-project.github.io" do
-  IO.puts [IO.ANSI.red(), "add_newsletter must be run from the repo root (i.e. ./bin/add_newsletter)", IO.ANSI.default_color()]
-  System.halt(1)
-end
+root = Path.expand("..", __DIR__)
 
 content = Path.join(root, "content/newsletter")
 
@@ -59,7 +60,17 @@ IO.puts("|- Fetching HTML")
 %{body: body} = Req.get!(url)
 parsed_html = Floki.parse_document!(body)
 [title] = Floki.attribute(parsed_html, "meta[property='og:title']", "content")
-cleansed_html = Floki.filter_out(parsed_html, "meta[name='robots']")
+
+{html, summary} =
+  if opts[:raw] do
+    {parsed_html |> Floki.filter_out("meta[name='robots']") |> Floki.raw_html(pretty: true), ""}
+  else
+    IO.puts("|- Stripping email markup")
+    cache = Path.join(System.tmp_dir!(), "nerves-newsletter-links.json")
+    links = body |> NewsletterCleaner.tracking_links() |> NewsletterCleaner.Links.resolve(cache)
+    %{html: html, summary: summary} = NewsletterCleaner.clean(body, resolve_link: &Map.get(links, &1, &1))
+    {html, summary}
+  end
 
 date = if opts[:date] && opts[:date] =~ ~r/^\d{4}-\d{2}-\d{2}$/ do
   opts[:date]
@@ -74,10 +85,10 @@ title: #{title}
 date: #{date}
 aliases:
   - #{next}
----
+#{if summary != "", do: "description: #{JSON.encode!(summary)}\n"}---
 """
 
 IO.puts(["|- Writing ", Path.relative_to(html_name, root)])
-File.write!(html_name, [data, "\n", Floki.raw_html(cleansed_html, pretty: true)])
+File.write!(html_name, [data, "\n", html, "\n"])
 
 IO.puts([IO.ANSI.green(), "|- Done!", IO.ANSI.default_color()])
