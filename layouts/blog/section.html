@@ -3,7 +3,7 @@
 {{- $issues := where $items "kind" "newsletter" -}}
 {{- $posts := where $items "kind" "posts" -}}
 {{- $latest := "" -}}
-{{- with sort $issues "n" "desc" }}{{ $latest = index . 0 }}{{ end -}}
+{{- with $issues }}{{ $latest = index . 0 }}{{ end -}}
 {{- $nl := hugo.Data.blog.newsletter -}}
 {{- $pc := hugo.Data.blog.postcard -}}
 {{- $pitch := hugo.Data.blog.pitch -}}

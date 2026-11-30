@@ -1,0 +1,66 @@
+name: Newsletter sync
+
+# Opens a pull request adding Nerves Newsletter issues that are in the archive
+# on underjord.io but missing from content/newsletter.
+on:
+  schedule:
+    # Fridays, a few hours after underjord.io refreshes its newsletter archive
+    - cron: "17 10 * * 5"
+  workflow_dispatch:
+
+concurrency:
+  group: newsletter-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: newsletter-sync
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+
+      - name: Add missing issues
+        run: ./bin/sync_newsletters
+
+      - name: Open or update pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          added=$(git ls-files --others --exclude-standard content/newsletter)
+          if [ -z "$added" ]; then
+            echo "No new issues"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add content/newsletter
+          git commit -m "Add newsletter issues from underjord.io"
+          # Rebuilt from main on every run, so an open PR always holds everything missing
+          git push --force origin "$BRANCH"
+
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "Updated the open pull request"
+            exit 0
+          fi
+
+          {
+            echo "Issues found in https://underjord.io/nerves-newsletter-archive.html but missing here:"
+            echo
+            echo "$added" | sed 's/^/- `/; s/$/`/'
+            echo
+            echo "Numbered like \`bin/add_newsletter\` does: one more than the highest existing issue."
+            echo "Opened by the newsletter sync workflow, so the build check won't run on this PR."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$BRANCH" --title "Add newsletter issues" --body-file "$RUNNER_TEMP/body.md"
