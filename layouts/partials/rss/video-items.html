@@ -1,0 +1,28 @@
+{{- /*
+  Feed items for the videos in content/videos.md, newest first (see rss/channel.html).
+  Usage: partial "rss/video-items.html" (dict "prefix" "Video: ")
+  A video needs its `date` (the YouTube upload date) to be in the feed.
+*/ -}}
+{{- $prefix := .prefix | default "" -}}
+{{- $out := slice -}}
+{{- with site.GetPage "/videos" -}}
+  {{- range $year, $videos := .Params.videos_by_year -}}
+    {{- range $v := $videos -}}
+      {{- if $v.date -}}
+        {{- $date := time.AsTime $v.date -}}
+        {{- $text := "A video" -}}
+        {{- with $v.duration }}{{ $text = printf "A video, %s long" . }}{{ end -}}
+        {{- $out = $out | append (dict
+            "title" (printf "%s%s" $prefix $v.title)
+            "link" $v.url
+            "date" $date
+            "unix" $date.Unix
+            "categories" (slice "Video")
+            "description" (printf "%s, on YouTube." $text)
+            "image" $v.thumbnail
+          ) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return sort $out "unix" "desc" -}}

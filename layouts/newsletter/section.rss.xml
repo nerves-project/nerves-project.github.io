@@ -1,1 +1,6 @@
-{{- partial "blog/rss.html" (dict "page" . "kind" "newsletter") -}}
+{{- partial "rss/channel.html" (dict
+    "page" .
+    "title" hugo.Data.blog.newsletter.name
+    "description" "Every issue of the Nerves Newsletter."
+    "items" (partial "rss/blog-items.html" (dict "page" . "kind" "newsletter"))
+  ) -}}

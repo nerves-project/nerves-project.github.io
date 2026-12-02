@@ -1,0 +1,7 @@
+{{- /* content/videos.md asks for this with `outputs: [html, rss]` */ -}}
+{{- partial "rss/channel.html" (dict
+    "page" .
+    "title" "Nerves videos"
+    "description" (.Description | default "Talks and recordings about Nerves.")
+    "items" (partial "rss/video-items.html" dict)
+  ) -}}

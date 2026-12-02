@@ -1,0 +1,27 @@
+{{- /*
+  Feed items for the community articles, newest first (see rss/channel.html).
+  Usage: partial "rss/article-items.html" (dict "prefix" "Article: ")
+  Most articles live on their author's site (front matter `external`): the item links there.
+  The description says who wrote it and where, since the articles have no summary of their own.
+*/ -}}
+{{- $prefix := .prefix | default "" -}}
+{{- $out := slice -}}
+{{- range (where site.RegularPages "Section" "articles").ByDate.Reverse -}}
+  {{- $link := .Params.external | default .Permalink -}}
+  {{- $host := replaceRE `^www\.` "" (urls.Parse $link).Host -}}
+  {{- $by := slice -}}
+  {{- with .Params.author }}{{ $by = $by | append (printf "By %s" .) }}{{ end -}}
+  {{- if .Params.external }}{{ $by = $by | append (printf "on %s" $host) }}{{ end -}}
+  {{- $text := delimit $by ", " -}}
+  {{- with .Params.subtitle }}{{ $text = printf "%s. %s." . $text }}{{ else }}{{ with $text }}{{ $text = printf "%s." . }}{{ end }}{{ end -}}
+  {{- $out = $out | append (dict
+      "title" (printf "%s%s" $prefix .Title)
+      "link" $link
+      "date" .Date
+      "unix" .Date.Unix
+      "creator" .Params.author
+      "categories" (slice "Article" | append (.Params.tags | default slice))
+      "description" $text
+    ) -}}
+{{- end -}}
+{{- return $out -}}

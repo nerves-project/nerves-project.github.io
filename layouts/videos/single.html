@@ -22,7 +22,7 @@
       <span class="eyebrow">{{ $p.eyebrow }}</span>
       <h1 class="display">{{ $p.heading | safeHTML }}</h1>
       <p class="lede vid-head__lede">{{ $p.lede }}</p>
-      <p class="vid-head__submit">Missing a video? <a href="{{ $p.submit_url }}">Submit a pull request</a></p>
+      <p class="vid-head__submit">Missing a video? <a href="{{ $p.submit_url }}">Submit a pull request</a>{{ with .OutputFormats.Get "rss" }} · <a href="{{ .RelPermalink }}">RSS feed</a>{{ end }}</p>
     </div>
 
     <nav class="vid-chart" aria-label="Talks per year">
