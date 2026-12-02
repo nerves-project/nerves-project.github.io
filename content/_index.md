@@ -75,7 +75,7 @@ stack:
     - name: Efficient
       text: Erlang’s I/O optimisations, like IOData, keep data copies down across the whole stack.
     - name: Extensible
-      text: Nerves is one part of a lively ecosystem. Phoenix, Nx and Livebook all come along.
+      text: Nerves is part of the lively Elixir ecosystem. Phoenix, LiveView, Nx, Membrane, BEAM Bots and more.
 
 audience:
   eyebrow: Who it’s for
