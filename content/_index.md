@@ -93,7 +93,7 @@ audience:
     link_text: Read the case studies
   tinkerers:
     eyebrow: For tinkerers and the curious
-    title: Come play, no badge needed
+    title: Come and tinker
     points:
       - Start on a Raspberry Pi you already own
       - Guided Livebook tutorials, no toolchain required
