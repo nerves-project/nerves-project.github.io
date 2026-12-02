@@ -80,7 +80,7 @@ stack:
 audience:
   eyebrow: Who it’s for
   title: Built for production devices, friendly to tinkerers
-  aside: Nerves runs in commercial products in the field. The same tools work just as well on your desk.
+  aside: There are hundreds of thousands of commercial Nerves devices in the field. The same tools work just as well on your desk.
   teams:
     eyebrow: For teams shipping products
     title: Ship it and sleep at night
