@@ -132,9 +132,9 @@ community:
       text: Questions, answers and hanging out with fellow tinkerers
       url: https://discord.gg/7TqSpepHw7
     - name: Nerves Meetup
-      icon: img/meetup.svg
+      icon: img/nerves-meetup.svg
       text: Talks and demos from the community, recorded for YouTube
-      url: https://www.meetup.com/nerves
+      url: https://nervesmeetup.eu/
     - name: GitHub
       icon: img/github.svg
       text: The code, the issues and your first contribution

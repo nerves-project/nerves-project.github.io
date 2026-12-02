@@ -23,10 +23,10 @@ meet:
   title: Meet up with other Nerves folks
   channels:
     - name: Nerves Meetup
-      icon: img/meetup.svg
+      icon: img/nerves-meetup.svg
       text: Talks and demos from the community, with recordings on YouTube
-      link_text: meetup.com/nerves
-      url: https://www.meetup.com/nerves
+      link_text: nervesmeetup.eu
+      url: https://nervesmeetup.eu/
       external: true
     - name: Conference talks
       icon: img/videos.svg

@@ -86,7 +86,7 @@ menu:
       url: https://github.com/nerves-project
       weight: 2
     - name: Meetup
-      url: https://www.meetup.com/nerves
+      url: https://nervesmeetup.eu/
       weight: 3
     - name: Bluesky
       url: https://bsky.app/profile/nerves-project.org
