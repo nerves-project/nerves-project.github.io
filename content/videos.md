@@ -158,6 +158,12 @@ videos_by_year:
       date: 2026-05-02
       thumbnail: https://img.youtube.com/vi/g-r23Xu38bc/maxresdefault.jpg
       duration: "45:44"
+    # 59 views
+    - title: Texting Lora
+      url: https://youtu.be/mtZ6SW_tuls
+      date: 2026-11-30
+      thumbnail: https://img.youtube.com/vi/mtZ6SW_tuls/maxresdefault.jpg
+      duration: "43:02"
     # 58 views
     - title: Keeping secrets
       url: https://youtu.be/cEguyV2q1oU
@@ -176,6 +182,12 @@ videos_by_year:
       date: 2026-08-07
       thumbnail: https://img.youtube.com/vi/y-zRC5xajFg/maxresdefault.jpg
       duration: "0:53"
+    # 45 views
+    - title: Driving LEDs with Fledex
+      url: https://youtu.be/KEZes7msbPA
+      date: 2026-12-01
+      thumbnail: https://img.youtube.com/vi/KEZes7msbPA/maxresdefault.jpg
+      duration: "26:00"
     # 42 views
     - title: Practical challenges in maturing IoT systems
       url: https://youtu.be/Rn4us3Oc-yc
@@ -194,6 +206,12 @@ videos_by_year:
       date: 2026-10-21
       thumbnail: https://img.youtube.com/vi/8wPLX4NHgzY/maxresdefault.jpg
       duration: "51:28"
+    # 26 views
+    - title: Controlled Noise on Nerves
+      url: https://youtu.be/mlWU3E6y4v4
+      date: 2026-12-02
+      thumbnail: https://img.youtube.com/vi/mlWU3E6y4v4/maxresdefault.jpg
+      duration: "23:40"
   2025:
     # 227 views
     - title: A Nerves Car
@@ -509,6 +527,12 @@ videos_by_year:
       thumbnail: https://img.youtube.com/vi/7yAgjCkOYKU/maxresdefault.jpg
       duration: "48:20"
   2022:
+    # 10926 views
+    - title: Nerves Quickstart
+      url: https://youtu.be/-b5TPb_MwQE
+      date: 2022-02-04
+      thumbnail: https://img.youtube.com/vi/-b5TPb_MwQE/maxresdefault.jpg
+      duration: "1:39"
     # 4379 views
     - title: Phoenix LiveView on Nerves for IoT
       url: https://youtu.be/Fude1tM3kg0
@@ -631,6 +655,12 @@ videos_by_year:
       thumbnail: https://img.youtube.com/vi/LHysKONykf8/maxresdefault.jpg
       duration: "35:47"
   2020:
+    # 974 views
+    - title: Hello World
+      url: https://youtu.be/vX93Skmboas
+      date: 2020-09-14
+      thumbnail: https://img.youtube.com/vi/vX93Skmboas/maxresdefault.jpg
+      duration: "47:59"
     # 648 views
     - title: Building a solar powered weather station with Nerves
       url: https://youtu.be/gvL0IVSXMKY
@@ -643,6 +673,12 @@ videos_by_year:
       date: 2020-08-09
       thumbnail: https://img.youtube.com/vi/VMirPsSYbGM/maxresdefault.jpg
       duration: "26:35"
+    # 504 views
+    - title: Responsible Resources
+      url: https://youtu.be/nP2dQwjn0EQ
+      date: 2020-05-29
+      thumbnail: https://img.youtube.com/vi/nP2dQwjn0EQ/maxresdefault.jpg
+      duration: "37:47"
     # 415 views
     - title: Take Flight With Elixir
       url: https://youtu.be/4Qxg48HkJGo
