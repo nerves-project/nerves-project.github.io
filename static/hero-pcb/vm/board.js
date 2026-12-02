@@ -21,15 +21,17 @@
  *            on I2C (0x51): board.firmware is {active, a, b, valid}, the
  *            slot that runs, the version in each and whether what runs is
  *            validated (it can be updated only then), once it has said so
- *            (when it starts, and again when it is validated; a machine
- *            restored from a snapshot has not).
+ *            (when it starts, and every second until it is validated; a
+ *            machine restored from a snapshot has not). Until then there
+ *            is also revertIn: the seconds the firmware has left before
+ *            it gives up, reboots and is reverted.
  *            await board.sendUpdate(bytes) puts a .fw file into the
  *            machine's /tmp/update.fw, for
  *            WebDemoNerves.Update.install() to apply;
  *            board.update is how that goes: "applying", "ok", "failed".
  *
  * Events (CustomEvents on the board): led {led, on}, button {name,
- * pressed}, firmware {active, a, b, valid}, update {status}.
+ * pressed}, firmware {active, a, b, valid, revertIn}, update {status}.
  */
 "use strict";
 
@@ -99,7 +101,8 @@ class FPSSensor {
 }
 
 /* The mailbox at I2C address 0x51: the firmware writes a register number
-   and a line of text. Register 0 is what runs ("active=a a=1.2.2 b= valid=1"),
+   and a line of text. Register 0 is what runs ("active=a a=1.2.2 b= valid=1",
+   or "... valid=0 revert_in=14" for firmware that is not validated yet),
    register 1 how an update goes. */
 const MAILBOX_ADDRESS = 0x51;
 
@@ -116,7 +119,7 @@ class Board extends EventTarget {
         BUTTONS.forEach(function(name) { board.buttons[name] = false; });
         this.fps = new FPSSensor();
         vm.attachI2C(FPS_ADDRESS, this.fps);
-        this.firmware = null;    /* {active, a, b} once the firmware said so */
+        this.firmware = null;    /* {active, a, b, valid, revertIn} once the firmware said so */
         this.update = null;      /* "applying", "ok" or "failed" */
         vm.attachI2C(MAILBOX_ADDRESS, {
             write: function(bytes) { board._mail(bytes); },
@@ -179,11 +182,12 @@ class Board extends EventTarget {
         const text = new TextDecoder().decode(Uint8Array.from(bytes).subarray(1)).trim();
         let m;
         if (bytes[0] === 0) {
-            m = /^active=(\w*) a=(\S*) b=(\S*) valid=(\d)$/.exec(text);
+            m = /^active=(\w*) a=(\S*) b=(\S*) valid=(\d)(?: revert_in=(\d+))?$/.exec(text);
             if (!m)
                 return;
             this.firmware = { active: m[1], a: m[2] || null, b: m[3] || null,
-                              valid: m[4] == "1" };
+                              valid: m[4] == "1",
+                              revertIn: m[5] === undefined ? null : Number(m[5]) };
             this.dispatchEvent(new CustomEvent("firmware", { detail: this.firmware }));
         } else if (bytes[0] === 1) {
             this.update = text;

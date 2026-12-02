@@ -57,7 +57,7 @@ browser without it the panel says so and nothing is downloaded.
   | D18 (white) | power: lit while the machine runs |
   | D2 (green), D3 (red) | `LED_READY`, `LED_SLOT_A`, driven by the firmware |
   | U12 (TMP103) | an I2C temperature sensor at `0x70`; a slider on the board sets what it reads (the machine's I2C adapter is a virtio one, whose devices are the page's) |
-  | U9 (the SD NAND the firmware is on) | a card under it says which firmware runs and offers "Update to v1.3.1", "Downgrade to v1.3.0" and "Revert to previous" |
+  | U9 (the SD NAND the firmware is on) | a card under it says which firmware runs and offers "Update to v1.4.1", "Update to broken firmware", "Downgrade to v1.4.0" and "Revert to previous" |
 
   The firmware's frame-rate sensor (I2C `0x10`, `WebDemoNerves.Board.fps()`) is there too; it
   has no part. `LED_SLOT_B` has no LED on this board and `BUTTON_3` no button.
@@ -65,11 +65,22 @@ browser without it the panel says so and nothing is downloaded.
   a frame is a clean start for a machine, so power off removes the frame and power on makes a
   new one. A machine that wrote to its disk boots for real when it gets power back (about 8 s,
   log in the terminal); one that did not is restored from the snapshot again.
-- Firmware updates are real: the page fetches a fwup delta (about 20 KB, `vm/updates/`), writes
+- Firmware updates are real: the page fetches a fwup delta (about 30 KB, `vm/updates/`), writes
   it to a file in the machine, and the firmware applies it with fwup to the slot that is not
-  running and reboots into it (about 10 s). The new firmware validates itself about 10 s after
-  it is up; until then the card offers nothing. Revert switches back to the other slot.
-  The 1.3.1 firmware gives the green LED a heartbeat, so the difference shows on the board.
+  running and reboots into it (about 10 s). Revert switches back to the other slot.
+  The 1.4.1 firmware gives the green LED a heartbeat, so the difference shows on the board.
+- So is the automatic revert. New firmware runs on trial: the boot loader (`vm/nerves-loader.mjs`,
+  run by the page before each boot) boots a slot that is not validated once, and the next boot
+  goes back to the other slot. The firmware validates itself as soon as all its applications
+  have started, about a second after the prompt; until then the card offers nothing and counts
+  down what the firmware says it has left. Firmware that is not validated 20 s after its Erlang
+  VM started reboots (`WebDemoNerves.Validator` in the firmware), and that boot is the revert.
+- "Update to broken firmware" shows it. `v1.4.2-broken` is broken on purpose: its application
+  waits for a sensor the board does not have and never finishes starting. It boots, prints what
+  it waits for, runs out of time and reboots, the boot loader goes back, and the card says so,
+  a little over 30 s after the click. A power cut during the trial reverts as well. The page
+  takes a version with "broken" in it for one of these: it gets that button, and "Revert to
+  previous" is not offered while it is what the other slot holds, since a revert is not a trial.
 - Without WebGL2 the terminal still opens, with the LEDs and buttons in a strip under it.
 - The log is attached to the console when the prompt is ready (`RingLogger.attach()`), so that
   a button press shows at once.
@@ -78,7 +89,8 @@ browser without it the panel says so and nothing is downloaded.
 `board.js`, the terminal, the unkernel SDK, the system's boot loader, the disk image, its
 snapshot and the firmware updates), plus the site's `frame.html`. It is built from the sources
 pinned in `tools/pcb-hero/demo-sources.env`: jsnerves and the firmware versions (the first is
-the one in the disk image, the page offers updates to the others). The Nerves system, the
+the one in the disk image, the page offers updates to the others; the broken one is a tag on a
+branch of its own). The Nerves system, the
 kernel and the unkernel SDK are whatever the firmware's `mix.exs` asks for. To change what the
 demo runs, change a pin:
 
@@ -92,7 +104,7 @@ To try changes that are not pushed yet, build from local checkouts instead of th
 
 ```sh
 JSNERVES_DIR=../jsnerves \
-DEMO_FIRMWARE_FILES="1.3.0.fw 1.3.1.fw" \
+DEMO_FIRMWARE_FILES="1.4.0.fw 1.4.1.fw 1.4.2-broken.fw" \
 DEMO_SYSTEM_DIR=../web-demo-nerves/deps/nerves_system_unkernel \
   tools/pcb-hero/build_demo.sh
 ```
