@@ -101,9 +101,13 @@ menu:
     - name: All posts
       url: /blog/
       weight: 2
-    - name: RSS feed
+    - name: "RSS: blog"
       url: /blog/index.xml
       weight: 3
+    # newsletter issues, blog posts, articles and videos (layouts/home.rss.xml)
+    - name: "RSS: everything"
+      url: /index.xml
+      weight: 4
 
 # https://gohugo.io/content-management/taxonomies/
 taxonomies:
