@@ -120,6 +120,64 @@
   }
 }
 
+// ---------------------------------------------------------------- the board, without WebGPU
+// A browser without WebGPU (pcb-hero.js adds .is-fallback) or a board that fails to load
+// (.is-static, from home.html) gets a still of the board in its place: the live board captured
+// with reduced motion on a transparent background, at 1440 and 390 wide, with "Try Me" where it
+// sits in the capture. Recapture static/img/hero/board-still-*.webp when the board changes.
+// The still is fitted inside the board's box like background-size: contain, using the box's
+// size as container units, so the sign can be placed on the same spot of the picture.
+
+@mixin board-still($img, $ratio, $x, $y) {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100cqw, calc(100cqh * #{$ratio}));
+    height: min(100cqh, calc(100cqw / #{$ratio}));
+    background: url($img) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+  .pcb-hero__try {
+    left: calc(50% + (#{$x} - 0.5) * min(100cqw, 100cqh * #{$ratio}));
+    top: calc(50% + (#{$y} - 0.5) * min(100cqh, 100cqw / #{$ratio}));
+  }
+}
+
+.home-hero.is-fallback .home-hero__stack,
+.home-hero.is-static .home-hero__stack {
+  container-type: size;
+  @include board-still('/img/hero/board-still-wide.webp', 1.2125, 0.426, 0.407);
+  @include below($tablet) {
+    @include board-still('/img/hero/board-still-narrow.webp', 1.0864, 0.405, 0.453);
+  }
+
+  // the picture has the layer labels in it; their text stays for screen readers
+  .pcb-hero__labels {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .pcb-hero__try {
+    position: absolute;
+    z-index: 2;
+    margin: 0;
+    transform: translate(-50%, -50%) rotate(-4deg);
+  }
+  // the size the live board gives it on narrow screens (.pcb-hero.is-narrow)
+  @include below($mobile) {
+    .pcb-hero__try { font-size: 1.35rem; padding: 0.2rem 0.7rem 0.3rem; }
+  }
+}
+// there is nothing to hover
+.home-hero.is-fallback .home-hero__hint,
+.home-hero.is-static .home-hero__hint { display: none; }
+
 // ---------------------------------------------------------------- start here
 
 .home-start { padding-top: 72px; padding-bottom: 96px; }
