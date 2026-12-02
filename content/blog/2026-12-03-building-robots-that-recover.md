@@ -18,9 +18,16 @@ Once that robot is working somewhere else, every one of those interventions beco
 
 This is where Nerves becomes particularly interesting for robotics. It brings application supervision, firmware recovery, and remote fleet management into a connected development model. Together with NervesHub—or its hosted service, NervesCloud—it gives a robotics team a practical foundation for designing what happens after something goes wrong.
 
+These are questions I’m exploring while building [Beam Bots](https://github.com/beam-bots/bb), a framework for resilient robotics in Elixir. My robots are currently deployed to my desk. That makes this a useful time to design their recovery behaviour, while I’m still close enough to pull a cable and see what happens.
+
 Consider a robot inspecting a greenhouse. It has motors, cameras, environmental sensors, and intermittent connectivity. It must tolerate failures locally, accept software updates without stranding itself, and give its maintainers enough information to understand problems remotely.
 
 Those are several different recovery problems. Each needs an answer.
+
+<figure>
+  <img src="/img/blog/robotics-recovery-layers.png" alt="Conceptual greenhouse rover with three recovery layers: application supervision restarts a failed camera component, device firmware validation allows reversion to the previous slot, and fleet management stages updates and monitors health." width="1536" height="1024">
+  <figcaption>An illustrative greenhouse robot: recovery spans the application, device, and fleet. Firmware reversion depends on system support and application policy. AI-generated illustration.</figcaption>
+</figure>
 
 A camera driver might fail while the rest of the robot is functioning normally. Restarting the entire computer would discard useful state and interrupt unrelated work.
 
