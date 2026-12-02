@@ -35,11 +35,9 @@
       <title>{{ if and $mixed (eq .kind "newsletter") }}#{{ .n }}: {{ end }}{{ $p.Title }}</title>
       <link>{{ $p.Permalink }}</link>
       <pubDate>{{ $p.PublishDate.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
-      {{- if eq .kind "newsletter" }}
-      <dc:creator>{{ hugo.Data.blog.newsletter.editor }}</dc:creator>
-      {{- else }}{{ with $p.Params.author }}
+      {{- with (partial "blog/author.html" $p).name }}
       <dc:creator>{{ . }}</dc:creator>
-      {{- end }}{{ end }}
+      {{- end }}
       <guid>{{ $p.Permalink }}</guid>
       <description>{{ partial "blog/excerpt.html" (dict "page" $p "length" 300) | transform.XMLEscape | safeHTML }}</description>
     </item>

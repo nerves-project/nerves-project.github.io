@@ -6,8 +6,9 @@
     <span class="blog-row__lead"><span class="sr-only">Issue </span>#{{ .n }}</span>
     <span class="blog-row__title">{{ $p.Title }}</span>
     {{- else }}
-    <span class="blog-row__lead">{{ partial "blog/avatar.html" (dict "name" $p.Params.author "initials" $p.Params.author_initials "image" $p.Params.author_image "class" "avatar--green blog-avatar--sm") }}</span>
-    <span class="blog-row__title">{{ $p.Title }}{{ with $p.Params.author }} <span class="blog-row__by">by {{ . }}</span>{{ end }}</span>
+    {{- $a := partial "blog/author.html" $p }}
+    <span class="blog-row__lead">{{ partial "blog/avatar.html" (dict "author" $a "class" "avatar--green blog-avatar--sm") }}</span>
+    <span class="blog-row__title">{{ $p.Title }}{{ with $a.name }} <span class="blog-row__by">by {{ . }}</span>{{ end }}</span>
     {{- end }}
     <time class="blog-row__date" datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format "Jan 2" }}</time>
   </a>

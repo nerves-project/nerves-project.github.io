@@ -71,7 +71,9 @@
         <p class="blog-latest__text">{{ . }}</p>
         {{- end }}
         <div class="blog-card-foot">
-          <span class="blog-byline">{{ partial "blog/avatar.html" (dict "name" $nl.editor "initials" $nl.editor_initials) }}<span><strong>{{ $nl.editor }}</strong> · {{ $nl.editor_short_role }}</span></span>
+          {{- with partial "blog/author.html" $p }}
+          <span class="blog-byline">{{ partial "blog/avatar.html" (dict "author" .) }}<span><strong>{{ .name }}</strong> · {{ $nl.editor_short_role }}</span></span>
+          {{- end }}
           <a class="arrow-link arrow-link--sm" href="{{ $p.RelPermalink }}" aria-hidden="true" tabindex="-1">Read the issue {{ partial "ui/icon" (dict "name" "arrow" "size" 14) }}</a>
         </div>
       </div>
@@ -90,8 +92,8 @@
       <p class="blog-pick__text">{{ . }}</p>
       {{- end }}
       <div class="blog-card-foot">
-        {{- with $p.Params.author }}
-        <span class="blog-byline">{{ partial "blog/avatar.html" (dict "name" . "initials" $p.Params.author_initials "image" $p.Params.author_image "class" "avatar--green") }}<span><strong>{{ . }}</strong>{{ with $p.Params.role }} · {{ . }}{{ end }}</span></span>
+        {{- with partial "blog/author.html" $p }}
+        <span class="blog-byline">{{ partial "blog/avatar.html" (dict "author" . "class" "avatar--green") }}<span><strong>{{ .name }}</strong>{{ with .role }} · {{ . }}{{ end }}</span></span>
         {{- end }}
         <a class="arrow-link arrow-link--sm blog-pick__read" href="{{ $p.RelPermalink }}" aria-hidden="true" tabindex="-1">Read {{ partial "ui/icon" (dict "name" "arrow" "size" 14) }}</a>
       </div>

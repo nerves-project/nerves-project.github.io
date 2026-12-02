@@ -26,10 +26,12 @@
         <span>{{ $body.minutes }} min read</span>
       </p>
       <h1 class="post__title">{{ .Title }}</h1>
+      {{- with partial "blog/author.html" . }}
       <div class="post__byline">
-        {{ partial "blog/avatar.html" (dict "name" $nl.editor "initials" $nl.editor_initials) }}
-        <span><strong>{{ $nl.editor }}</strong><span>{{ $nl.editor_role }}</span></span>
+        {{ partial "blog/avatar.html" (dict "author" .) }}
+        <span><strong>{{ .name }}</strong>{{ with .role }}<span>{{ . }}</span>{{ end }}</span>
       </div>
+      {{- end }}
     </div>
   </header>
 

@@ -11,7 +11,7 @@
         <span>Newsletter</span>
       </nav>
       <h1 class="display blog-head__title">{{ $nl.name }}</h1>
-      <p class="lede blog-head__lede">Every issue since the first one in {{ (index (last 1 $items) 0).year }}, edited by {{ $nl.editor }}. For posts by the Nerves team and guest writers as well, see <a href="{{ relURL "blog/" }}">the blog</a>.</p>
+      <p class="lede blog-head__lede">Every issue since the first one in {{ (index (last 1 $items) 0).year }}, edited by {{ (index hugo.Data.authors $nl.editor).name | default $nl.editor }}. For posts by the Nerves team and guest writers as well, see <a href="{{ relURL "blog/" }}">the blog</a>.</p>
     </div>
     {{ partial "blog/signup-box.html" (dict "page" . "copy" hugo.Data.blog.issue_signup "id" "newsletter") }}
   </div>

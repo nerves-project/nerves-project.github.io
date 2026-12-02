@@ -27,19 +27,21 @@ description: >-
 #   draft:        true while you work on it. Drafts never publish (`bin/server -D` shows them).
 #   description:  One or two sentences. Used on the blog cards, in the RSS feed and as the
 #                 page description for search engines and link previews.
-#   author:       The byline, e.g. "Jane Doe" or "The Nerves team".
-#   role:         Short line under the byline, e.g. "Nerves core team" or "Guest writer".
-#   author_initials: Optional. The two letters in the avatar. Defaults to the initials of `author`.
-#   author_image: Optional. Path to a square photo in static/, e.g. /img/blog/jane.jpg.
-#                 Without it the avatar shows the initials.
-#   author_bio:   Optional. One or two sentences for the "About the author" card at the end.
-#                 Without it there is no author card.
-#   author_links: Optional. Links in the author card, e.g.
+#   author:       A key in data/authors.yaml, e.g. `lars` or `nerves-team`. The byline, avatar,
+#                 role and "About the author" card come from there; add new authors to that
+#                 file, with their photo in static/img/authors/.
+#   role:         Optional. Overrides the author's role under the byline, e.g. "Guest writer".
+#
+# A one-off guest writer can skip data/authors.yaml: set `author:` to their name and add any of
+#   author_initials: The letters in the avatar. Defaults to the initials of `author`.
+#   author_image: A square photo in static/, e.g. img/authors/jane-doe.jpg. Without it the
+#                 avatar shows the initials.
+#   author_bio:   One or two sentences for the "About the author" card at the end. Without it
+#                 there is no author card.
+#   author_links: Links in the author card, e.g.
 #                   author_links:
 #                     - name: GitHub
 #                       url: https://github.com/janedoe
-#                     - name: Website
-#                       url: https://example.com
 #
 # Use ## headings for the sections: the "On this page" rail is built from them (it shows up
 # once a post has two or more). Code fences can take a file name for the bar above the code:

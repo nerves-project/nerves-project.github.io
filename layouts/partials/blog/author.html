@@ -1,0 +1,23 @@
+{{- /*
+  The author of a blog post or newsletter issue. Usage: partial "blog/author.html" $page
+  Returns a dict (empty when the page has no author):
+    name, initials, avatar, role, bio, links
+
+  `author:` in front matter is either a key in data/authors.yaml or, for a guest writer who
+  isn't listed there, the name itself (then author_initials, author_image, author_bio and
+  author_links come from the front matter). Newsletter issues without `author:` are bylined to
+  the editor, newsletter.editor in data/blog.yaml. A page's `role:` wins over the data.
+*/ -}}
+{{- $p := . -}}
+{{- $key := $p.Params.author -}}
+{{- if and (not $key) (eq $p.Section "newsletter") }}{{ $key = hugo.Data.blog.newsletter.editor }}{{ end -}}
+{{- $a := dict -}}
+{{- with $key -}}
+  {{- with index hugo.Data.authors . -}}
+    {{- $a = dict "name" .name "initials" .initials "avatar" .avatar "role" .role "bio" .bio "links" .links -}}
+  {{- else -}}
+    {{- $a = dict "name" . "initials" $p.Params.author_initials "avatar" $p.Params.author_image "role" "" "bio" $p.Params.author_bio "links" $p.Params.author_links -}}
+  {{- end -}}
+  {{- with $p.Params.role }}{{ $a = merge $a (dict "role" .) }}{{ end -}}
+{{- end -}}
+{{- return $a -}}

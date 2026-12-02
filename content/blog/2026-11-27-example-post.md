@@ -8,15 +8,9 @@ draft: true
 description: >-
   A template example that shows every part of a blog post: headings, a list, a code block,
   an image and a quote. Copy it to start a new post.
-author: The Nerves team
-author_initials: "N"
+# A key in data/authors.yaml. The byline, avatar and "About the author" card come from there.
+author: nerves-team
 role: Template example
-author_bio: >-
-  This is where the writer gets a sentence or two: who they are and what they build with
-  Nerves. Leave out `author_bio` and this card goes away.
-author_links:
-  - name: GitHub
-    url: https://github.com/nerves-project
 ---
 
 This is a template example, not a real post. It shows how each part of a post looks on the

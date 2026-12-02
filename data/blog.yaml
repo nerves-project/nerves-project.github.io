@@ -3,10 +3,9 @@
 
 newsletter:
   name: The Nerves Newsletter
-  # Byline on every issue. The newsletter is written and edited by Lars.
-  editor: Lars Wikman
-  editor_initials: LW
-  editor_role: Editor of the Nerves Newsletter
+  # Byline on every issue: a key in data/authors.yaml. An issue can set its own `author:`.
+  editor: lars
+  # After the name on the latest-issue card on /blog/
   editor_short_role: editor
   about_url: https://underjord.io/nerves-newsletter.html
 
