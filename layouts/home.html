@@ -29,9 +29,9 @@
       </div>
     </div>
   </div>
-  <div class="home-hero__stack" id="hero-stack">
-    <p class="home-hero__credit">{{ .credit | markdownify }}</p>
-  </div>
+  <div class="home-hero__stack" id="hero-stack"></div>
+  {{- /* outside the board's box: the demo's firmware card hangs below the board */}}
+  <p class="home-hero__credit">{{ .credit | markdownify }}</p>
   <p class="home-hero__hint" aria-hidden="true">
     <span>psst, hover the board to peel back the layers</span>
     <svg width="44" height="40" viewBox="0 0 44 40"><path d="M3 34c10 2 22-2 29-12 3-5 4-10 4-15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M29 11l7-6 4 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>

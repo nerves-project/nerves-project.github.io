@@ -101,7 +101,13 @@
       height: min(92vw, 560px);
       margin-top: 8px;
     }
-    &__credit { left: var(--gutter); right: var(--gutter); bottom: 10px; text-align: center; }
+    // under the board, below the firmware card the demo hangs from it
+    &__credit {
+      position: static;
+      margin: 0;
+      padding: 28px var(--gutter) 8px;
+      text-align: center;
+    }
   }
   @include below($mobile) {
     &__love { font-size: 26px; }
