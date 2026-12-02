@@ -1,0 +1,38 @@
+# Authors on the blog: newsletter issues and posts.
+#
+# Point at an author by key from front matter, e.g. `author: lars`. Newsletter issues are
+# bylined to the editor (newsletter.editor in data/blog.yaml) unless an issue sets `author:`.
+#
+# A post can still name a guest writer who isn't listed here: `author: Jane Doe`, with the
+# optional author_initials, author_image, author_bio and author_links front matter
+# (see content/blog/_index.md). Add them here instead once they write a second post.
+#
+# Fields (only name is required):
+#   name      The byline.
+#   initials  Shown in the avatar when there is no photo. Defaults to the initials of name.
+#   avatar    A square photo in static/, at least 192×192 (shown at 28–64px). Keep it local:
+#             static/img/authors/<name>.jpg.
+#   role      The line under the byline. A page's `role:` front matter wins.
+#   bio       One or two sentences (Markdown) for the "About the author" card at the end of a
+#             post. Without a bio there is no card.
+#   links     Links on that card: a list of name and url.
+
+lars:
+  name: Lars Wikman
+  initials: LW
+  avatar: img/authors/lars-wikman.jpg
+  role: Editor of the Nerves Newsletter
+  links:
+    - name: GitHub
+      url: https://github.com/lawik
+    - name: underjord.io
+      url: https://underjord.io
+
+nerves-team:
+  name: The Nerves team
+  initials: "N"
+  role: Nerves core team
+  bio: The people who maintain Nerves, its systems and its tooling.
+  links:
+    - name: GitHub
+      url: https://github.com/nerves-project
