@@ -88,9 +88,7 @@ demo runs, change a pin:
 - Locally, `tools/pcb-hero/build_demo.sh` does the same build (see its header for what it needs).
   With `DEMO_OUT=<directory>` the result goes there instead of into the site.
 
-The pins are empty for now: the commits of jsnerves and of the firmware that this needs are
-not pushed yet, and while a pin is empty the build does nothing. Until then, build from
-local checkouts:
+To try changes that are not pushed yet, build from local checkouts instead of the pins:
 
 ```sh
 JSNERVES_DIR=../jsnerves \
