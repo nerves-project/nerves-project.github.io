@@ -31,6 +31,8 @@
     letter-spacing: -0.035em;
     color: var(--ink);
     padding-bottom: 24px;
+    // in the hero the swipe runs behind the word, not under it
+    .hl::before { bottom: 0.43em; height: 0.41em; }
   }
   &__text {
     max-width: 430px;
