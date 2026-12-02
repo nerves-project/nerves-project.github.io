@@ -28,11 +28,14 @@
           <span class="blog-postcard__eyebrow">{{ $pc.eyebrow }}</span>
           <span class="blog-postcard__greeting">{{ $pc.greeting }}</span>
         </div>
-        {{- with $latest }}
-        <div class="blog-stamp" role="img" aria-label="Next up: issue {{ add .n 1 }}">
+        {{- /* the next number is one past the highest, as bin/add_newsletter and bin/sync_newsletters
+               number new issues (the newest issue by date need not have the highest number) */}}
+        {{- $highest := 0 }}{{ range $issues }}{{ if gt .n $highest }}{{ $highest = .n }}{{ end }}{{ end }}
+        {{- with $highest }}
+        <div class="blog-stamp" role="img" aria-label="Next up: issue {{ add . 1 }}">
           <div class="blog-stamp__inner" aria-hidden="true">
             <span class="blog-stamp__no">No.</span>
-            <span class="blog-stamp__num">{{ add .n 1 }}</span>
+            <span class="blog-stamp__num">{{ add . 1 }}</span>
             <span class="blog-stamp__note">{{ $pc.stamp_note }}</span>
           </div>
         </div>
