@@ -13,10 +13,16 @@
   {{ template "_internal/opengraph.html" . }}
 
   <link rel="icon" type="image/png" href="{{ relURL "img/icon.png" }}">
-  {{- /* the site-wide feed on every page (blog, articles and videos), and the page's own feed */}}
+  {{- /* the site-wide feed on every page (blog, articles and videos), and the page's own feed:
+         its own (a section, the videos page) or its section's (an issue, a post, a case study) */}}
   {{ with site.Home.OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" href="{{ .RelPermalink }}" title="{{ site.Title }}: blog, articles and videos">{{ end }}
-  {{- if not .IsHome }}{{ with .OutputFormats.Get "rss" }}
-  <link rel="alternate" type="application/rss+xml" href="{{ .RelPermalink }}" title="{{ $.Title }} | {{ site.Title }}">{{ end }}{{ end }}
+  {{- if not .IsHome }}
+    {{- $feed := . }}
+    {{- if and (not (.OutputFormats.Get "rss")) (not .CurrentSection.IsHome) }}{{ $feed = .CurrentSection }}{{ end }}
+    {{- with $feed.OutputFormats.Get "rss" }}
+  <link rel="alternate" type="application/rss+xml" href="{{ .RelPermalink }}" title="{{ $feed.Title }} | {{ site.Title }}">
+    {{- end }}
+  {{- end }}
   <link rel="preload" href="{{ relURL "fonts/nunito-sans-normal-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
 
   {{/* Dart Sass comes from the sass-embedded npm package (see bin/server). */}}
