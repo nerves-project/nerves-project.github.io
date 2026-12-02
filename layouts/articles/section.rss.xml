@@ -1,0 +1,6 @@
+{{- partial "rss/channel.html" (dict
+    "page" .
+    "title" "Nerves articles"
+    "description" (.Description | default "Articles about Nerves from the community.")
+    "items" (partial "rss/article-items.html" dict)
+  ) -}}

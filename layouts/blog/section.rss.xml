@@ -1,1 +1,6 @@
-{{- partial "blog/rss.html" (dict "page" . "kind" "") -}}
+{{- partial "rss/channel.html" (dict
+    "page" .
+    "title" "The Nerves blog"
+    "description" "The Nerves Newsletter, plus posts from the Nerves team and guest writers."
+    "items" (partial "rss/blog-items.html" (dict "page" . "numbered" true))
+  ) -}}

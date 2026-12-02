@@ -1,0 +1,58 @@
+{{- /*
+  An RSS 2.0 feed. Every feed on the site renders through this:
+    /index.xml            everything: the blog (newsletter issues and posts), articles and videos
+    /blog/index.xml       newsletter issues and posts
+    /newsletter/index.xml newsletter issues
+    /articles/index.xml   community articles
+    /videos/index.xml     videos
+
+  Usage: partial "rss/channel.html" (dict "page" . "title" "…" "description" "…" "items" $items "limit" 50)
+  items: newest first, each a dict (see the rss/*-items.html partials that build them):
+    title, link, guid (defaults to link), date (a time), creator, description (plain text),
+    categories (a slice of strings), image (a thumbnail URL)
+  limit: optional; without it, services.rss.limit in the site config (no limit by default).
+*/ -}}
+{{- $page := .page -}}
+{{- $items := .items -}}
+{{- $limit := .limit | default site.Config.Services.RSS.Limit -}}
+{{- if ge $limit 1 }}{{ $items = first $limit $items }}{{ end -}}
+{{- $media := where $items "image" "!=" nil -}}
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/"{{ if $media }} xmlns:media="http://search.yahoo.com/mrss/"{{ end }}>
+  <channel>
+    <title>{{ .title }}</title>
+    <link>{{ $page.Permalink }}</link>
+    <description>{{ .description }}</description>
+    <generator>Hugo</generator>
+    <language>{{ site.Language.Locale }}</language>
+    {{- with site.Copyright }}
+    <copyright>{{ . }}</copyright>
+    {{- end }}
+    {{- with $items }}
+    <lastBuildDate>{{ (index . 0).date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>
+    {{- end }}
+    {{- with $page.OutputFormats.Get "rss" }}
+    {{ printf "<atom:link href=%q rel=\"self\" type=%q />" .Permalink .MediaType | safeHTML }}
+    {{- end }}
+    {{- range $items }}
+    <item>
+      <title>{{ .title }}</title>
+      <link>{{ .link }}</link>
+      <pubDate>{{ .date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
+      {{- with .creator }}
+      <dc:creator>{{ . }}</dc:creator>
+      {{- end }}
+      {{- range .categories }}
+      <category>{{ . }}</category>
+      {{- end }}
+      <guid>{{ .guid | default .link }}</guid>
+      {{- with .description }}
+      <description>{{ . | transform.XMLEscape | safeHTML }}</description>
+      {{- end }}
+      {{- with .image }}
+      <media:thumbnail url="{{ . }}" />
+      {{- end }}
+    </item>
+    {{- end }}
+  </channel>
+</rss>

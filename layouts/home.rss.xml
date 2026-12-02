@@ -1,0 +1,14 @@
+{{- /*
+  /index.xml: everything new on the site in one feed, newest first: newsletter issues and blog
+  posts, community articles and videos. Titles say what each one is, except for blog posts.
+*/ -}}
+{{- $items := partial "rss/blog-items.html" (dict "page" (site.GetPage "/blog") "numbered" true) -}}
+{{- $items = $items | append (partial "rss/article-items.html" (dict "prefix" "Article: ")) -}}
+{{- $items = $items | append (partial "rss/video-items.html" (dict "prefix" "Video: ")) -}}
+{{- partial "rss/channel.html" (dict
+    "page" .
+    "title" (printf "%s: blog, articles and videos" site.Title)
+    "description" "New Nerves Newsletter issues and blog posts, community articles and videos about Nerves."
+    "items" (sort $items "unix" "desc")
+    "limit" 50
+  ) -}}

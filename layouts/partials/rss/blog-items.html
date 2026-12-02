@@ -1,0 +1,27 @@
+{{- /*
+  Feed items for the blog, newest first (see rss/channel.html).
+  Usage: partial "rss/blog-items.html" (dict "page" . "kind" "" | "newsletter" | "posts" "numbered" true)
+  numbered: put the issue number in front of an issue's title ("#115: …"), for feeds that mix
+  issues with other things. Each description is a short plain-text excerpt: the description
+  front matter when there is one, never the whole archived email.
+*/ -}}
+{{- $items := partialCached "blog/feed.html" .page "feed" -}}
+{{- with .kind }}{{ $items = where $items "kind" . }}{{ end -}}
+{{- $numbered := .numbered -}}
+{{- $out := slice -}}
+{{- range $items -}}
+  {{- $p := .page -}}
+  {{- $issue := eq .kind "newsletter" -}}
+  {{- $title := $p.Title -}}
+  {{- if and $issue $numbered }}{{ $title = printf "#%d: %s" .n $p.Title }}{{ end -}}
+  {{- $out = $out | append (dict
+      "title" $title
+      "link" $p.Permalink
+      "date" $p.PublishDate
+      "unix" $p.PublishDate.Unix
+      "creator" (partial "blog/author.html" $p).name
+      "categories" (slice (cond $issue "Newsletter" "Blog"))
+      "description" (partial "blog/excerpt.html" (dict "page" $p "length" 300))
+    ) -}}
+{{- end -}}
+{{- return $out -}}
