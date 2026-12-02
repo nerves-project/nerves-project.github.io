@@ -6,6 +6,7 @@ description: >-
   How Nerves, NervesHub, and NervesCloud help robotics teams design application
   recovery, firmware validation, and fleet management before a robot leaves the workbench.
 author: James Harton
+author_image: img/authors/james-harton.jpg
 role: Guest writer
 ---
 
