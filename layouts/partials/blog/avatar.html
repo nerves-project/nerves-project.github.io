@@ -5,7 +5,7 @@
 */ -}}
 {{- $a := .author | default dict -}}
 {{- $name := .name | default $a.name | default "" -}}
-{{- $initials := .initials | default $a.initials -}}
+{{- $initials := .initials | default $a.initials | default "" -}}
 {{- $image := .image | default $a.avatar -}}
 {{- if not $initials -}}
   {{- range first 2 (split $name " ") }}{{ $initials = printf "%s%s" $initials (substr . 0 1) }}{{ end -}}
