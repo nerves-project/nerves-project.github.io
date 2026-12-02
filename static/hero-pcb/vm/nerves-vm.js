@@ -35,6 +35,11 @@
  *   disk      {status}          "on": what the machine writes is kept in
  *                               IndexedDB
  *   reset     {}                the guest rebooted; the machine boots again
+ *   trial     {slot}            the boot loader starts a slot whose firmware
+ *                               is new and not validated yet
+ *   revert    {from, to}        the boot loader went back to slot `to`:
+ *                               the firmware in `from` had its boot and was
+ *                               not validated (see options.bootlimit)
  *   poweroff  {status}          the guest powered off; the machine stopped
  *   power     {on}
  *   gpio      {line, name, label, direction, value, input, on}
@@ -68,6 +73,13 @@
  *
  * One machine runs per page at a time. A reboot starts the next one in the
  * same page, on the same disk.
+ *
+ * The boot loader is the system's nerves-loader.mjs, run here before each
+ * boot. After an update the new slot is on trial (upgrade_available=1 in
+ * the Nerves KV): it is booted options.bootlimit times, once by default,
+ * and if the firmware has not validated itself by the boot after that, the
+ * loader goes back to the other slot. Both are said on the console, and
+ * as "trial" and "revert" events.
  */
 "use strict";
 
@@ -130,6 +142,7 @@ class NervesVM extends EventTarget {
             rows: 30,
             resetDisk: false,           /* drop the persisted disk first */
             diskName: "jsnerves-unkernel",
+            bootlimit: 1,               /* boots new firmware gets to validate itself */
             logLines: 2000,
             snapshot: true,             /* restore one if there is one */
             lines: LINES,
@@ -386,8 +399,9 @@ class NervesVM extends EventTarget {
             this._snapshotGz = null;
         }
 
-        const boot = await this._loader.nervesBoot(disk, { countBoot: !restore });
+        const boot = await this._loader.nervesBoot(disk, { countBoot: !restore, bootlimit: this.options.bootlimit });
         this.slot = boot.slot;
+        this._loaderSaid(boot, !!restore);
         const options = {
             kernel: boot.kernel ? await this._module(boot.kernel) : undefined,
             initrd: null,
@@ -429,6 +443,20 @@ class NervesVM extends EventTarget {
         }
         kernel.onOutput(function(bytes) { vm._consoleOutput(byteString(bytes), false); });
         kernel.exited.then(function(result) { vm._exited(kernel, result); });
+    }
+
+    /* What the boot loader did about new firmware, on the console and as an
+       event: nothing for a slot that is validated */
+    _loaderSaid(boot, restored) {
+        const slot = boot.slot, other = slot === "a" ? "b" : "a";
+        const say = (text) => this._consoleOutput("\r\n\x1b[1mBoot loader: " + text + "\x1b[0m\r\n", false);
+        if (boot.fellBack) {
+            say("the firmware in slot " + other.toUpperCase() + " was not validated. Going back to slot " + slot.toUpperCase() + ".");
+            this._emit("revert", { from: other, to: slot });
+        } else if (!restored && boot.env.upgrade_available === "1") {
+            say("slot " + slot.toUpperCase() + " has new firmware. Booting it on trial: it has to validate itself.");
+            this._emit("trial", { slot: slot });
+        }
     }
 
     /* Compile a kernel once: a reboot into the same slot uses it again */

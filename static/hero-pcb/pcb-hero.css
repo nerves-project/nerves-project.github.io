@@ -343,7 +343,11 @@
   cursor: pointer;
   white-space: nowrap;
 }
+/* what became of the last update, when it was reverted */
+.pcb-hero__storage-told { flex: 1 0 100%; text-align: center; font: 600 0.72rem/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #b3261e; text-wrap: balance; }
 .pcb-hero__storage button.is-primary { background: var(--ink); color: #fffdf7; }
+/* the update that is broken on purpose */
+.pcb-hero__storage button.is-broken { border-style: dashed; border-color: #b3261e; color: #b3261e; }
 .pcb-hero__storage button:hover, .pcb-hero__storage button:focus-visible { background: #d9ff3a; color: var(--ink); outline: none; }
 .pcb-hero__storage button:disabled { opacity: 0.4; cursor: default; background: transparent; color: var(--ink); }
 .pcb-hero.is-narrow .pcb-hero__storage { padding: 0.25rem 0.45rem 0.35rem; }

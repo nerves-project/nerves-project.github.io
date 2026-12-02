@@ -6,8 +6,13 @@
 // board's plates smack together and it turns top down: its buttons press GPIO lines of the
 // machine, its LEDs follow them, its temperature sensor answers on I2C, its power switch cuts
 // the power and gives it back, and a card under its storage chip updates the firmware: a delta
-// of about 20 KB is fetched, handed to the machine as a file and applied by fwup, and the machine
+// of about 30 KB is fetched, handed to the machine as a file and applied by fwup, and the machine
 // reboots into the other slot (vm/updates/, see "Firmware updates" in jsnerves' README).
+//
+// New firmware runs on trial. It validates itself once it is all up; firmware that has not after
+// 20 s reboots, and the boot loader goes back to the slot that ran before. One of the versions
+// on offer is broken on purpose (its version says so) to show that: the card counts down the
+// seconds it has left, and then says what happened.
 //
 // The machine is jsnerves' unkernel machine (vm/, built by tools/pcb-hero/build_demo.sh): Linux
 // compiled to WebAssembly with an aarch64 emulator under the Nerves user space
@@ -55,6 +60,8 @@ function seconds(s) {
 }
 // "1.2.10" is newer than "1.2.9"
 const newer = (a, b) => a.localeCompare(b, undefined, { numeric: true }) > 0;
+// firmware that is broken on purpose says so in its version: "1.4.2-broken"
+const broken = (version) => /broken/i.test(version || '');
 const h = (tag, cls, text) => {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
@@ -103,42 +110,58 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
   // without the 3D board: its lights, buttons and power switch as a strip under the terminal
   const strip = h('div', 'nerves-demo__strip');
   strip.hidden = true;
-  // the firmware card: under the storage chip on the board, or in the panel without one
-  const store = hero.storageEl || h('div', 'nerves-demo__storage');
-  panel.append(bar, loader, screen, off, strip, hints, foot);
-  if (!hero.storageEl) panel.insertBefore(store, hints);
+  // the firmware card: under the storage chip on the board, or in the panel where no board is
+  // drawn (the hero finds that out after this runs, if WebGPU is there but does not start)
+  const panelStore = h('div', 'nerves-demo__storage');
+  panel.append(bar, loader, screen, off, strip, panelStore, hints, foot);
   host.append(panel);
 
   // powered: the switch is on. running: the machine runs (it is past its download).
   const state = { open: false, powered: false, running: false, frame: null, vm: null, board: null, status: '', disk: '' };
-  // --- firmware: what runs (fw: {active, a, b, valid}, as the board reports it), the updates
-  // on offer (updates: vm/updates/index.json) and what is going on with one (job)
-  Object.assign(state, { fw: null, updates: null, job: '' });
+  // --- firmware: what runs (fw: {active, a, b, valid, revertIn}, as the board reports it), the
+  // updates on offer (updates: vm/updates/index.json), what is going on with one (job), the
+  // slot the boot loader just gave up on (reverted) and what the card says about that (told)
+  Object.assign(state, { fw: null, updates: null, job: '', reverted: null, told: '' });
   fetch(new URL('updates/index.json', base)).then((r) => (r.ok ? r.json() : null)).then((u) => { state.updates = u; showStore(); }).catch(() => {});
   function showStore() {
-    store.replaceChildren();
+    const store = (!hero.fallback && hero.storageEl) || panelStore;
+    hero.storageEl?.replaceChildren();
+    panelStore.replaceChildren();
     const { fw, updates, job } = state;
     if (!updates || !state.powered || !state.running) return;
     const running = fw && fw[fw.active], other = fw && fw[fw.active === 'a' ? 'b' : 'a'];
     store.append(h('span', 'pcb-hero__storage-title', running ? `Firmware v${running}, slot ${fw.active.toUpperCase()}` : 'Firmware'));
-    const note = job || (!fw ? 'starting…' : !fw.valid ? 'checking that the new firmware is good…' : '');
+    // new firmware is on trial until it validates itself, and says how long it has left
+    const trial = fw && !fw.valid && (fw.revertIn === null || fw.revertIn === undefined
+      ? 'on trial: not validated yet…'
+      : `on trial: not validated yet, reverts in ${fw.revertIn} s`);
+    const note = job || (!fw ? 'starting…' : trial || '');
     store.append(h('span', 'pcb-hero__storage-note', note));
     if (note || !fw) return;
-    const button = (label, primary, act) => {
-      const b = h('button', primary ? 'is-primary' : '', label);
+    if (state.told) store.append(h('span', 'pcb-hero__storage-told', state.told));
+    const button = (label, cls, act, title) => {
+      const b = h('button', cls, label);
       b.type = 'button';
+      if (title) b.title = title;
       b.addEventListener('click', act);
       store.append(b);
     };
-    for (const d of updates.deltas.filter((q) => q.from === running)) {
-      button(`${newer(d.to, running) ? 'Update' : 'Downgrade'} to v${d.to}`, newer(d.to, running), () => update(d));
+    const offers = updates.deltas.filter((q) => q.from === running);
+    for (const d of offers.filter((q) => !broken(q.to))) {
+      button(`${newer(d.to, running) ? 'Update' : 'Downgrade'} to v${d.to}`, newer(d.to, running) ? 'is-primary' : '', () => update(d));
     }
-    if (other) button('Revert to previous', false, revert);
+    for (const d of offers.filter((q) => broken(q.to))) {
+      button('Update to broken firmware', 'is-broken', () => update(d),
+        `v${d.to} never finishes starting. It is not validated, so after 20 s it reboots and the boot loader goes back to v${running}.`);
+    }
+    // not to firmware that is known not to start: a revert is not on trial
+    if (other && !broken(other)) button('Revert to previous', '', revert);
   }
   const job = (text) => { state.job = text; showStore(); };
   // fetch the delta, put it on the machine's disk and have the firmware apply it
   async function update(delta) {
     const { vm, board } = state;
+    state.told = '';
     try {
       job(`downloading ${bytes(delta.size)}…`);
       const res = await fetch(new URL(`updates/${delta.file}`, base));
@@ -154,6 +177,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     }
   }
   function revert() {
+    state.told = '';
     job('reverting to the previous firmware…');
     run('WebDemoNerves.Update.revert()');
   }
@@ -256,7 +280,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
 
   function powerOff() {
     state.frame?.remove();
-    Object.assign(state, { frame: null, vm: null, board: null, running: false, status: 'powered off', disk: '', fw: null, job: '' });
+    Object.assign(state, { frame: null, vm: null, board: null, running: false, status: 'powered off', disk: '', fw: null, job: '', reverted: null, told: '' });
     showStore();
     for (const led of LEDS) { hero.setLed(led, false); stripLed?.(led, false); }
     screen.hidden = true;
@@ -311,7 +335,23 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     board.addEventListener('led', (e) => { if (live()) led(e.detail.led, e.detail.on); });
 
     // the firmware says what it runs when it starts, and how an update goes
-    board.addEventListener('firmware', (e) => { if (live()) { state.fw = e.detail; state.job = ''; showStore(); } });
+    board.addEventListener('firmware', (e) => {
+      if (!live()) return;
+      const fw = state.fw = e.detail;
+      state.job = '';
+      // the firmware that runs after the boot loader went back: say what became of the other
+      if (state.reverted) {
+        if (fw.active !== state.reverted) state.told = `v${fw[state.reverted] || '?'} was not validated in time: the boot loader went back to v${fw[fw.active]}`;
+        state.reverted = null;
+      }
+      showStore();
+    });
+    // the boot loader gave up on a slot: its firmware had its boot and did not validate itself
+    vm.addEventListener('revert', (e) => {
+      if (!live()) return;
+      state.reverted = e.detail.from;
+      job(`not validated: the boot loader goes back to slot ${e.detail.to.toUpperCase()}…`);
+    });
     board.addEventListener('update', (e) => {
       if (!live()) return;
       if (e.detail.status === 'ok') job(state.pending || 'rebooting…');
@@ -338,7 +378,11 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
       // a machine restored from the snapshot has not said what it runs: it is the disk image's
       // firmware, in slot A. One that reboots says so once it is up.
       if (s.stage === 'ready' && s.restored && state.updates) state.fw = { active: 'a', a: state.updates.base, b: null, valid: true };
-      if (s.stage === 'reset') { state.fw = null; if (!state.job) state.job = 'rebooting…'; }
+      if (s.stage === 'reset') {
+        // firmware that reboots while it is on trial has given up
+        if (!state.job) state.job = state.fw && !state.fw.valid ? 'not validated in time: rebooting…' : 'rebooting…';
+        state.fw = null;
+      }
       showStore();
       state.status = s.stage === 'ready'
         ? (s.restored ? 'restored from a snapshot, already booted' : `booted in ${seconds(s.sinceBoot / 1000)}`)
