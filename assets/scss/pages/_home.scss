@@ -82,6 +82,8 @@
     transition: opacity 600ms ease 1.2s;
   }
   &.is-live &__hint { opacity: 1; }
+  // the board credit steps aside while the demo is open
+  &.is-demo-open &__credit { display: none; }
   &.is-demo-open &__hint { opacity: 0; transition-delay: 0s; }
 
   @include below($wide) {
