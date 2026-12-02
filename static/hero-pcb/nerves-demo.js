@@ -29,7 +29,7 @@ const VM_URL = new URL('./vm/', import.meta.url);
 // unkernel's kernel suspends into JavaScript with WebAssembly JSPI
 const hasJspi = () => typeof WebAssembly === 'object' &&
   typeof WebAssembly.Suspending === 'function' && typeof WebAssembly.promising === 'function';
-const NO_JSPI = 'This browser cannot run it yet: the demo needs WebAssembly JSPI, which is in Chrome and Edge 137, Firefox 153 and Safari 27, and later.';
+const NO_JSPI = 'It needs WebAssembly JSPI, which is in Chrome and Edge 137, Firefox 153 and Safari 27, and later.';
 
 // what the firmware calls the board's lines (vm/board.js), by the hero's names for its parts
 const LEDS = ['power', 'ready', 'slotA', 'slotB'];
@@ -218,7 +218,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     loaderText.textContent = text;
     loaderDetail.textContent = detail;
     fill.style.width = '0';
-    panel.classList.remove('is-failed');
+    panel.classList.remove('is-failed', 'is-unsupported');
     loader.hidden = false;
     screen.classList.add('is-waiting');
     off.hidden = true;
@@ -230,12 +230,13 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     place();
     focus();
   }
-  function fail(message) {
+  // The message shows once, in the panel; the line under it stays clear.
+  function fail(message, heading = 'The demo could not start') {
     loader.hidden = false;
-    loaderText.textContent = 'The demo could not start';
+    loaderText.textContent = heading;
     loaderDetail.textContent = message;
     panel.classList.add('is-failed');
-    state.status = `error: ${message}`;
+    state.status = '';
     showFoot();
   }
 
@@ -270,7 +271,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     const again = state.everOn;
     state.everOn = true;
     showLoader(again ? 'Powering up…' : 'Fetching a Nerves device…', 'loading the emulator');
-    if (!hasJspi()) { fail(NO_JSPI); return; }
+    if (!hasJspi()) { panel.classList.add('is-unsupported'); fail(NO_JSPI, 'This browser cannot run it yet'); return; }
     screen.hidden = false;
     size();
     state.status = '';
