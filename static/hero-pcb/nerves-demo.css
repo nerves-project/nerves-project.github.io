@@ -48,6 +48,8 @@
 .nerves-demo__fill { width: 0; height: 100%; border-radius: 3px; background: var(--lit); transition: width 120ms linear; }
 .nerves-demo__loader-detail { margin: 0.6rem 0 0; color: var(--dim); font-variant-numeric: tabular-nums; }
 .nerves-demo.is-failed .nerves-demo__fill { background: #ff5b4f; }
+/* nothing was downloaded, so no progress bar */
+.nerves-demo.is-unsupported .nerves-demo__track { display: none; }
 
 .nerves-demo__screen { position: relative; min-height: 0; overflow: hidden; }
 .nerves-demo__screen[hidden] { display: none; }
