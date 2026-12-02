@@ -43,7 +43,7 @@ const HINTS = [
   { label: 'Help', run: 'h Toolshed' },
   { label: 'Read the temperature', run: 'with {:ok, bus} <- Circuits.I2C.open("i2c-0"), {:ok, <<t::signed>>} <- Circuits.I2C.write_read(bus, 0x70, <<0>>, 1), do: t' },
   { label: 'Frame rate sensor', run: 'WebDemoNerves.Board.fps()' },
-  { label: 'Firmware slots', run: 'Nerves.Runtime.KV.get_all()' },
+  { label: 'Firmware slots', run: 'Nerves.Runtime.firmware_slots()' },
   { label: 'Reboot', run: 'Nerves.Runtime.reboot()' },
 ];
 
