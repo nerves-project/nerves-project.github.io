@@ -47,6 +47,7 @@ const HINTS = [
   { label: 'Read the temperature', run: 'with {:ok, bus} <- Circuits.I2C.open("i2c-0"), {:ok, <<t::signed>>} <- Circuits.I2C.write_read(bus, 0x70, <<0>>, 1), do: t' },
   { label: 'Frame rate sensor', run: 'WebDemoNerves.Board.fps()' },
   { label: 'Firmware slots', run: 'Nerves.Runtime.firmware_slots()' },
+  { label: 'Log viewer', run: 'RingLogger.viewer()', note: 'in the log viewer: q and Enter go back to IEx, h and Enter show its commands' },
   { label: 'Reboot', run: 'Nerves.Runtime.reboot()' },
 ];
 
@@ -163,7 +164,8 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     run('WebDemoNerves.Update.revert()');
   }
 
-  const showFoot = () => { foot.textContent = [state.status, state.disk].filter(Boolean).join(' · '); };
+  // a note from the last hint (how to leave the log viewer) takes the line while it applies
+  const showFoot = () => { foot.textContent = state.note || [state.status, state.disk].filter(Boolean).join(' · '); };
 
   // how much of the hero's own element the panel covers, for the board to keep clear of
   function inset() {
@@ -261,7 +263,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
 
   function powerOff() {
     state.frame?.remove();
-    Object.assign(state, { frame: null, vm: null, board: null, running: false, status: 'powered off', disk: '', fw: null, job: '' });
+    Object.assign(state, { frame: null, vm: null, board: null, running: false, status: 'powered off', disk: '', fw: null, job: '', note: '' });
     showStore();
     for (const led of LEDS) { hero.setLed(led, false); stripLed?.(led, false); }
     screen.hidden = true;
@@ -343,18 +345,18 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
       // a machine restored from the snapshot has not said what it runs: it is the disk image's
       // firmware, in slot A. One that reboots says so once it is up.
       if (s.stage === 'ready' && s.restored && state.updates) state.fw = { active: 'a', a: state.updates.base, b: null, valid: true };
-      if (s.stage === 'reset') { state.fw = null; if (!state.job) state.job = 'rebooting…'; }
+      if (s.stage === 'reset') { state.fw = null; state.note = ''; if (!state.job) state.job = 'rebooting…'; }
       showStore();
       state.status = s.stage === 'ready'
-        ? (s.restored ? 'restored from a snapshot, already booted' : `booted in ${seconds(s.sinceBoot / 1000)}`)
+        ? (s.restored ? '' : `booted in ${seconds(s.sinceBoot / 1000)}`)
         : s.stage === 'reset' ? 'rebooting' : s.stage === 'off' ? 'it powered itself off' : `booting: ${s.label}`;
       showFoot();
       // with the log on the console a button press shows as soon as it happens
-      if (s.stage === 'ready' && autoAttachLog) setTimeout(() => { if (live()) run('RingLogger.attach()'); }, 150);
+      if (s.stage === 'ready' && autoAttachLog) setTimeout(() => { if (live()) run('log_attach()'); }, 150);
     });
     vm.addEventListener('disk', (e) => {
       if (!live()) return;
-      state.disk = e.detail.status === 'on' ? 'what it writes to disk lasts until you leave the page' : '';
+      state.disk = e.detail.status === 'on' ? 'changes on its disk are not kept if you leave the page' : '';
       showFoot();
     });
     // the firmware powered the machine off (Nerves.Runtime.poweroff()): the switch is still on,
@@ -368,7 +370,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     const b = h('button', 'nerves-demo__hint', hint.label);
     b.type = 'button';
     b.title = hint.run;
-    b.addEventListener('click', () => { run(hint.run); focus(); });
+    b.addEventListener('click', () => { state.note = hint.note || ''; showFoot(); run(hint.run); focus(); });
     hints.append(b);
   }
 
