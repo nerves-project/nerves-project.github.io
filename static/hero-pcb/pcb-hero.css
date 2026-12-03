@@ -149,7 +149,7 @@
   text-shadow: var(--outline);
 }
 
-/* Without WebGPU: show the layers as a plain list */
+/* Without WebGL2: show the layers as a plain list */
 .pcb-hero.is-fallback .pcb-hero__canvas,
 .pcb-hero.is-fallback .pcb-hero__leaders,
 .pcb-hero.is-fallback .pcb-hero__tags { display: none; }

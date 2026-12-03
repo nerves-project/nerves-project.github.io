@@ -1,6 +1,6 @@
 # Nerves stackup hero
 
-Interactive WebGPU hero (`static/hero-pcb/`) that renders the Nerves Starter Kit, a 4-layer
+Interactive WebGL2 hero (`static/hero-pcb/`) that renders the Nerves Starter Kit, a 4-layer
 board by Protolux Electronics, as an explodable stack, one copper layer per layer of Nerves:
 
 | Copper | Nerves layer |
@@ -14,7 +14,7 @@ Prototype page: `/hero-pcb/` (`static/hero-pcb/index.html`).
 
 ## How it's drawn
 
-- **Board**: WebGPU, plates and parts flat-shaded in three tones. The plates are textures drawn
+- **Board**: WebGL2, plates and parts flat-shaded in three tones. The plates are textures drawn
   from the KiCad board (`pcb.json`); the parts are the models of the board's STEP export
   (`parts.bin`, loaded after the first frames, with plain boxes standing in until then and for
   the boards in the distance). An ink pass draws fine lines where
@@ -70,7 +70,7 @@ browser without it the panel says so and nothing is downloaded.
   running and reboots into it (about 10 s). The new firmware validates itself about 10 s after
   it is up; until then the card offers nothing. Revert switches back to the other slot.
   The 1.3.1 firmware gives the green LED a heartbeat, so the difference shows on the board.
-- Without WebGPU the terminal still opens, with the LEDs and buttons in a strip under it.
+- Without WebGL2 the terminal still opens, with the LEDs and buttons in a strip under it.
 - The log is attached to the console when the prompt is ready (`RingLogger.attach()`), so that
   a button press shows at once.
 
