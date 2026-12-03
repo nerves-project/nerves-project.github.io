@@ -64,7 +64,7 @@ export const DEFAULT_EXTRAS = {
   cluster: {
     name: 'Erlang distribution',
     text: 'Processes message each other across devices',
-    nodes: ['nerves@nerves-4f2a.local', 'nerves@nerves-91c3.local', 'nerves@nerves-0b7e.local'],
+    nodes: 3,   // boards in the distance
   },
 };
 
@@ -135,9 +135,9 @@ const CFG = {
     { x: 0.8, y: 0.11, depth: 3.8, yaw: -22 },
     { x: 0.93, y: 0.23, depth: 4.6, yaw: 36 },
   ],
-  shadowNarrow: { fade: 0.78, alpha: 0.55 },
+  shadowNarrow: { fade: 0.68, alpha: 0.65 },
   shadowFade: 0.62,   // how far the boards in the distance fade into the paper
-  shadowAlpha: 0.78,  // and how much of the page behind them shows through
+  shadowAlpha: 0.88,  // and how much of the page behind them shows through
   ports: [[30, 36], [46, 33], [62, 22]], // where cluster links land on the runtime plate (board mm)
 };
 
@@ -1084,7 +1084,6 @@ export async function mountPcbHero(root, opts = {}) {
   });
   const uplinkTag = extras.uplink && mkTag(extras.uplink.name, extras.uplink.text, extras.uplink.accent || appAccent, 'is-uplink');
   const clusterTag = extras.cluster && mkTag(extras.cluster.name, extras.cluster.text, runtimeAccent, 'is-cluster is-marker');
-  const nodeTags = (extras.cluster?.nodes || []).map((n) => mkTag(n, '', runtimeAccent, 'is-node is-marker'));
   const backdrop = opts.backdrop && document.createElement('div');
   if (backdrop) {
     backdrop.className = 'pcb-hero__backdrop';
@@ -1301,7 +1300,7 @@ export async function mountPcbHero(root, opts = {}) {
   // apart as uniform buffer ranges have to start
   const UBO_ALIGN = gl.getParameter(gl.UNIFORM_BUFFER_OFFSET_ALIGNMENT) || 1;
   const NODE_STRIDE = Math.ceil(256 / UBO_ALIGN) * UBO_ALIGN;
-  const shadowNodes = cfg.nodes.slice(0, Math.max(0, extras.cluster?.nodes?.length ?? cfg.nodes.length));
+  const shadowNodes = cfg.nodes.slice(0, Math.max(0, extras.cluster?.nodes ?? cfg.nodes.length));
   const nodeCount = 1 + shadowNodes.length;
   const nodeUBO = mkUniforms(NODE_STRIDE * nodeCount);
   const MAX_PAINT = 4096;
@@ -2071,12 +2070,6 @@ export async function mountPcbHero(root, opts = {}) {
       const [x, y] = project(best[best.length - 1]);
       place(clusterTag, clusterVis, x - 16, y - 24, 'left', true);
     }
-    nodeTags.forEach((tag, i) => {
-      const n = nodes[i + 1];
-      if (!n) return;
-      const [x, y] = project([n.x, n.y + state.y[TOP] + 4, n.z]);
-      place(tag, clusterVis, x, y, 'above');
-    });
   }
 
   // --- the 2D ink layer: stickers, the NervesHub cloud and a few scribbled words
