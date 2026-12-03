@@ -17,16 +17,9 @@
             {{- if $external }}{{ partial "ui/icon" (dict "name" "external" "size" 12) }}{{ end -}}
           </a>
         {{- end }}
-        <a class="nav__link nav__github" href="{{ .Site.Params.github }}">GitHub</a>
-        <a class="btn btn--sm nav__cta" href="{{ relURL "getting_started/" }}">Get started</a>
       </nav>
     </div>
     <div class="site-header__right">
-      <a class="site-header__github" href="{{ .Site.Params.github }}">
-        {{ partial "ui/icon" (dict "name" "github" "size" 20) }}<span>GitHub</span>
-      </a>
-      <span class="site-header__divider" aria-hidden="true"></span>
-      <a class="btn btn--sm site-header__cta" href="{{ relURL "getting_started/" }}">Get started</a>
       <button class="site-header__burger" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu" data-nav-toggle>
         {{ partial "ui/icon" (dict "name" "menu" "size" 24) }}
       </button>
