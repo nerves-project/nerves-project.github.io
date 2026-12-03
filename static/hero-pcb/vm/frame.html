@@ -83,6 +83,12 @@
   addEventListener("resize", fit);
   fit();
 
+  // The wheel scrolls the terminal's scrollback and nothing else. term.js stops the event going
+  // further in this document but does not cancel it, so the browser also scrolled the page
+  // around the frame. It is cancelled here, in the capture phase, so term.js still gets it.
+  // Ctrl+wheel is left alone: that zooms.
+  document.addEventListener("wheel", function(e) { if (!e.ctrlKey) e.preventDefault(); }, { capture: true, passive: false });
+
   // phones deliver text through "input" events on a focused field, which term.js does not
   // listen for: changes of the hidden textarea become terminal input (after jsnerves' page.js)
   var prev = "";
