@@ -41,6 +41,9 @@ const TMP103_ADDRESS = 0x70;
 
 const HINTS = [
   { label: 'Help', run: 'h Toolshed' },
+  // the board's red LED (slot A's) from the terminal. WebDemoNerves.Board holds the line open,
+  // so a second open of it fails (:already_open): this writes through the board's own handle.
+  { label: 'Toggle LED', run: 'led = :sys.get_state(WebDemoNerves.Board).leds["LED_SLOT_A"]; Circuits.GPIO.write(led, 1 - Circuits.GPIO.read(led))' },
   { label: 'Read the temperature', run: 'with {:ok, bus} <- Circuits.I2C.open("i2c-0"), {:ok, <<t::signed>>} <- Circuits.I2C.write_read(bus, 0x70, <<0>>, 1), do: t' },
   { label: 'Frame rate sensor', run: 'WebDemoNerves.Board.fps()' },
   { label: 'Firmware slots', run: 'Nerves.Runtime.firmware_slots()' },
