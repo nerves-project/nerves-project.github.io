@@ -42,6 +42,9 @@
   </aside>
 
   <div class="post__body" id="post-body">
+    {{- if .Params.guest }}{{ with hugo.Data.blog.guest_note }}
+    <p class="post-guest-note">{{ . }}</p>
+    {{- end }}{{ end }}
     <div class="prose">{{ .Content }}</div>
 
     {{- if and $a.name $a.bio }}

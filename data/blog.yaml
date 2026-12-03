@@ -28,6 +28,14 @@ post_signup:
   title: Get the Nerves Newsletter
   text: New issues every couple of weeks, with posts like this one linked inside.
 
+# The note at the top of a guest post (a post with `guest: true` in its front matter)
+guest_note: >-
+  This is a guest post by someone in the community. The Nerves Project reviews these posts to
+  ensure a level of relevance, quality and conduct. We also support the author with editing.
+  Note that we do allow a fairly wide approach to how people produce their words and to what
+  extent they use LLMs and other tools in their expression. We prefer hand-written words by far
+  but it is quite hard to enforce.
+
 # The second signup at the bottom of /blog/
 inbox:
   note: or just read along…
