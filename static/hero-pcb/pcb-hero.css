@@ -142,12 +142,6 @@
 .pcb-hero__tag.is-uplink .pcb-hero__tag-name { font-size: 1.55rem; }
 .pcb-hero__tag.is-uplink .pcb-hero__tag-text { white-space: normal; width: 9.5rem; margin: 0 auto; }
 .pcb-hero__tag.is-cluster .pcb-hero__tag-name { font-size: 1.6rem; }
-.pcb-hero__tag.is-node .pcb-hero__tag-name {
-  font: 500 0.66rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  letter-spacing: 0.03em;
-  color: color-mix(in srgb, var(--accent) 60%, var(--ink));
-  text-shadow: var(--outline);
-}
 
 /* Without WebGL2: show the layers as a plain list */
 .pcb-hero.is-fallback .pcb-hero__canvas,
