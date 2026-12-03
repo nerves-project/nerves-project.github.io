@@ -9,6 +9,7 @@
       <span class="eyebrow">{{ $p.eyebrow }}</span>
       <h1 class="display code-head__title">{{ $p.heading | safeHTML }}</h1>
       <div class="lede code-head__lede">{{ $p.lede | markdownify }}</div>
+      {{ with $p.compat }}<a class="arrow-link code-head__compat" href="{{ .url }}">{{ .text }} {{ partial "ui/icon" (dict "name" "arrow" "size" 16) }}</a>{{ end }}
     </div>
 
     {{/* the four layers of a Nerves device, as a stack of hand-drawn plates */}}

@@ -78,6 +78,9 @@ menu:
     - name: Sponsors
       url: /sponsors/
       weight: 5
+    - name: Compatibility
+      url: https://compatibility.nerves-project.org/
+      weight: 6
   footer_community:
     - name: Discord
       url: https://discord.gg/7TqSpepHw7

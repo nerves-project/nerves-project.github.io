@@ -103,6 +103,17 @@ upcoming:
           url: https://hexdocs.pm/emerge
         - text: Nerves demo
           url: https://github.com/emerge-elixir/nerves_emerge_demo
+    - key: precompiled
+      name: Precompiled
+      kicker: Precompiled · Faster builds
+      title: Dependencies that arrive already compiled
+      text: Installs signed, verified builds of your Hex dependencies instead of compiling them, for your own machine and for Nerves systems. A build is used only when it matches your project exactly, and everything else compiles as before.
+      more: "**Built by the compatibility portal.** The builds come from the [Nerves compatibility portal](https://compatibility.nerves-project.org/), which also shows which Hex packages build for Nerves."
+      links:
+        - text: Precompiled docs
+          url: https://hexdocs.pm/precompiled
+        - text: GitHub
+          url: https://github.com/TomHoenderdos/elixir_precompiled
 
 more:
   id: more-embedded-beam
