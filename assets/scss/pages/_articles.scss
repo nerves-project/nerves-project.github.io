@@ -47,6 +47,9 @@ $chip-line: #c9bfad;
   &--tags &__inner { grid-template-columns: minmax(0, 1fr); }
 
   @include below($tablet) {
+    &__inner { grid-template-columns: minmax(0, 1fr) 360px; column-gap: 36px; }
+  }
+  @include below($compact) {
     &__inner { grid-template-columns: minmax(0, 1fr); }
   }
   @include below($mobile) {
@@ -69,7 +72,7 @@ $chip-line: #c9bfad;
     color: var(--pencil-2);
     &:hover { color: var(--blue); }
   }
-  @include below($tablet) {
+  @include below($compact) {
     max-width: 450px;
     margin-top: 0;
     margin-right: 8px;

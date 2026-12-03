@@ -21,9 +21,8 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    width: 600px;
-    max-width: 100%;
-    flex-shrink: 0;
+    flex: 0 1 600px;
+    min-width: 0;
   }
   &__lede {
     max-width: 560px;
@@ -32,7 +31,7 @@
     a:hover { color: var(--blue); text-decoration-color: currentColor; }
   }
   &__compat { align-self: flex-start; }
-  @include below($wide) {
+  @include below($compact) {
     &__inner { flex-direction: column; align-items: flex-start; gap: 40px; }
   }
 }
@@ -60,6 +59,10 @@
     padding-top: 84px;
   }
 
+  // beside the copy on a narrower page the whole drawing is drawn smaller
+  @include below($wide) { zoom: 0.8; }
+  @include below($tablet) { zoom: 0.66; }
+  @include below($compact) { zoom: 1; }
   @include below($mobile) {
     width: 100%;
     height: auto;

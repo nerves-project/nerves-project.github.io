@@ -40,9 +40,16 @@
   }
   @include below($tablet) {
     padding-block: 56px 48px;
+    &__inner { gap: 36px; }
+    &__copy { min-width: 0; }
+    &__title, &--plain &__title { font-size: 48px; line-height: 52px; }
+    .blog-postcard { width: 380px; padding-inline: 22px; }
+    &--plain .blog-signup { width: 360px; }
+  }
+  @include below($compact) {
     &__inner { flex-direction: column; align-items: stretch; gap: 48px; }
-    &__title { font-size: 56px; line-height: 60px; }
-    .blog-postcard { width: auto; }
+    &__title, &--plain &__title { font-size: 56px; line-height: 60px; }
+    .blog-postcard { width: auto; padding-inline: 28px; }
     &--plain .blog-signup { width: auto; max-width: 560px; }
   }
   @include below($mobile) {
