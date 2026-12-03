@@ -120,8 +120,8 @@
   }
 }
 
-// ---------------------------------------------------------------- the board, without WebGPU
-// A browser without WebGPU (pcb-hero.js adds .is-fallback) or a board that fails to load
+// ---------------------------------------------------------------- the board, without WebGL2
+// A browser without WebGL2 (pcb-hero.js adds .is-fallback) or a board that fails to load
 // (.is-static, from home.html) gets a still of the board in its place: the live board captured
 // with reduced motion on a transparent background, at 1440 and 390 wide, with "Try Me" where it
 // sits in the capture. Recapture static/img/hero/board-still-*.webp when the board changes.

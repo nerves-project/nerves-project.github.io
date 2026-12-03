@@ -107,7 +107,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
   const strip = h('div', 'nerves-demo__strip');
   strip.hidden = true;
   // the firmware card: under the storage chip on the board, or in the panel without one
-  // (without WebGPU the board's controls are hidden, its card with them)
+  // (without WebGL2 the board's controls are hidden, its card with them)
   const onBoard = !hero.fallback && hero.storageEl;
   const store = onBoard || h('div', 'nerves-demo__storage');
   panel.append(bar, loader, screen, off, strip, hints, foot);
@@ -372,7 +372,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     hints.append(b);
   }
 
-  // The board without WebGPU: LEDs, buttons and the power switch in a row.
+  // The board without WebGL2: LEDs, buttons and the power switch in a row.
   let stripLed = null, stripPower = null;
   if (hero.fallback) {
     strip.hidden = false;

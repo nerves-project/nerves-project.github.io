@@ -45,7 +45,7 @@
   try {
     const hero = await mountPcbHero(stack, { dataUrl: '{{ relURL "hero-pcb/pcb.json" }}', backdrop: '{{ relURL "hero-pcb/nerves-mark.svg" }}' });
     host.classList.add('is-live');
-    // without WebGPU: a still of the board stands in (see _home.scss)
+    // without WebGL2: a still of the board stands in (see _home.scss)
     if (hero.fallback) host.classList.add('is-fallback');
     // "Try Me" on the board: Nerves boots in the page and the terminal opens over the copy
     mountNervesDemo({ hero, host, copy: host.querySelector('[data-hero-copy]') });
