@@ -17,6 +17,9 @@
   &__copy { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
   &__cta { flex-shrink: 0; margin-bottom: 6px; }
   @include below($tablet) {
+    & &__inner { gap: 36px; }
+  }
+  @include below($compact) {
     & &__inner { flex-direction: column; align-items: flex-start; gap: 28px; }
     &__cta { margin-bottom: 0; }
   }

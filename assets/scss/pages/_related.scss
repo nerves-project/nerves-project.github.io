@@ -12,7 +12,7 @@
     justify-content: space-between;
     gap: 64px;
   }
-  &__copy { display: flex; flex-direction: column; gap: 16px; width: 720px; max-width: 100%; }
+  &__copy { display: flex; flex: 0 1 720px; flex-direction: column; gap: 16px; min-width: 0; }
   &__title {
     font: 900 68px/70px var(--sans);
     letter-spacing: -0.035em;
@@ -21,10 +21,15 @@
   &__lede { max-width: 600px; padding-top: 4px; }
 
   @include below($wide) {
-    &__inner { flex-direction: column; align-items: flex-start; gap: 40px; }
+    &__inner { gap: 40px; }
+    .rp-jump { width: 320px; }
   }
   @include below($tablet) {
     &__title { font-size: 52px; line-height: 56px; }
+  }
+  @include below($compact) {
+    &__inner { flex-direction: column; align-items: flex-start; }
+    .rp-jump { width: 400px; }
   }
   @include below($mobile) {
     padding-block: 40px 56px;

@@ -14,8 +14,11 @@
     justify-content: space-between;
     gap: 64px;
   }
-  &__copy { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
+  &__copy { display: flex; flex-direction: column; gap: 16px; max-width: 720px; min-width: 0; }
   @include below($tablet) {
+    & &__inner { gap: 36px; }
+  }
+  @include below($compact) {
     & &__inner { flex-direction: column; align-items: stretch; gap: 32px; }
   }
   @include below($mobile) { padding-bottom: 32px; }
@@ -56,7 +59,8 @@
     &:hover { text-decoration: none; background: rgba(38, 34, 31, 0.05); }
     &:focus-visible { border-radius: 10px; }
   }
-  @include below($tablet) { width: auto; max-width: 400px; }
+  @include below($tablet) { width: 340px; padding: 20px; }
+  @include below($compact) { width: auto; max-width: 400px; }
   @include below($mobile) { padding: 18px; &__art img { width: 180px; height: auto; } }
 }
 
