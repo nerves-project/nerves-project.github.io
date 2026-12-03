@@ -348,7 +348,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
       if (s.stage === 'reset') { state.fw = null; state.note = ''; if (!state.job) state.job = 'rebooting…'; }
       showStore();
       state.status = s.stage === 'ready'
-        ? (s.restored ? 'resumed from a snapshot taken after boot' : `booted in ${seconds(s.sinceBoot / 1000)}`)
+        ? (s.restored ? '' : `booted in ${seconds(s.sinceBoot / 1000)}`)
         : s.stage === 'reset' ? 'rebooting' : s.stage === 'off' ? 'it powered itself off' : `booting: ${s.label}`;
       showFoot();
       // with the log on the console a button press shows as soon as it happens
@@ -356,7 +356,7 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
     });
     vm.addEventListener('disk', (e) => {
       if (!live()) return;
-      state.disk = e.detail.status === 'on' ? 'changes on its disk survive reboots until you leave the page' : '';
+      state.disk = e.detail.status === 'on' ? 'changes on its disk are not kept if you leave the page' : '';
       showFoot();
     });
     // the firmware powered the machine off (Nerves.Runtime.poweroff()): the switch is still on,
