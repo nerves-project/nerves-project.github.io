@@ -594,7 +594,7 @@
     .rp-watch-card__body { gap: 10px; }
     .rp-watch-card__links { padding-top: 8px; }
   }
-  &--emerge .rp-watch-card__art {
+  &--emerge .rp-watch-card__art, &--precompiled .rp-watch-card__art {
     flex-direction: column;
     justify-content: center;
     gap: 20px;
@@ -605,13 +605,13 @@
 
   @include below($tablet) {
     flex-direction: column;
-    &--atomvm .rp-watch-card__art, &--emerge .rp-watch-card__art { width: auto; }
+    &--atomvm .rp-watch-card__art, &--emerge .rp-watch-card__art, &--precompiled .rp-watch-card__art { width: auto; }
   }
   @include below($mobile) {
     &__body { padding: 28px 22px 30px; }
     &__title { font-size: 24px; line-height: 29px; }
     &--atomvm .rp-watch-card__art { padding: 40px 20px; img { width: 190px; height: auto; } }
-    &--emerge .rp-watch-card__art { padding: 24px 20px; }
+    &--emerge .rp-watch-card__art, &--precompiled .rp-watch-card__art { padding: 24px 20px; }
   }
 }
 

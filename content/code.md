@@ -8,6 +8,9 @@ tags: []
 eyebrow: Code
 heading: Explore the <span class="hl">project</span>
 lede: Nerves is spread over many small repositories, each with a focused scope. Here’s the map, grouped the same way as the [main README](https://github.com/nerves-project/nerves#nerves-projects).
+compat:
+  text: Is your package Nerves compatible?
+  url: https://compatibility.nerves-project.org/
 
 # The hand-drawn layer plates in the header
 plate_label: your_app

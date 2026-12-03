@@ -31,6 +31,7 @@
     a { color: inherit; text-decoration: underline 1px; text-underline-offset: 3px; text-decoration-color: var(--rule-2); }
     a:hover { color: var(--blue); text-decoration-color: currentColor; }
   }
+  &__compat { align-self: flex-start; }
   @include below($wide) {
     &__inner { flex-direction: column; align-items: flex-start; gap: 40px; }
   }
