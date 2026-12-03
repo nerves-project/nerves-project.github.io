@@ -79,7 +79,7 @@
 .nerves-demo__storage button { padding: 0.18rem 0.55rem; border: 1px solid #4a443c; border-radius: 1rem; background: transparent; color: #e8e3d8; font: inherit; font-size: 0.72rem; cursor: pointer; }
 .nerves-demo__storage button:hover, .nerves-demo__storage button:focus-visible { border-color: var(--lit); color: var(--lit); outline: none; }
 
-/* the board as a strip, where WebGPU is missing */
+/* the board as a strip, where WebGL2 is missing */
 .nerves-demo__strip { display: flex; align-items: center; gap: 0.9rem; margin-top: 0.6rem; color: var(--dim); font-size: 0.7rem; }
 .nerves-demo__strip[hidden] { display: none; }
 .nerves-demo__led::before { content: ''; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.35em; border-radius: 50%; background: #2c2824; }

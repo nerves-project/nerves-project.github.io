@@ -1,4 +1,4 @@
-// Nerves stackup hero: the Trellis Core 4-layer board as a WebGPU-rendered,
+// Nerves stackup hero: the Trellis Core 4-layer board as a WebGL2-rendered,
 // explodable stack. Each copper layer stands for one layer of Nerves.
 //
 // Usage:
@@ -64,7 +64,7 @@ export const DEFAULT_EXTRAS = {
   cluster: {
     name: 'Erlang distribution',
     text: 'Processes message each other across devices',
-    nodes: ['nerves@nerves-4f2a.local', 'nerves@nerves-91c3.local', 'nerves@nerves-0b7e.local'],
+    nodes: 3,   // boards in the distance
   },
 };
 
@@ -119,7 +119,7 @@ const CFG = {
   brush: 3.2,         // half-width of the brush line round the front board, css px
   nodeBrush: 0.45,    // the boards in the distance, while the cluster is in focus: this much of it
   highlighter: '#d9ff3a',
-  boil: 8,            // hand-drawn marks are re-drawn this many times a second (PAINT_WGSL matches)
+  boil: 8,            // hand-drawn marks are re-drawn this many times a second (PAINT_GLSL matches)
   stickerHeight: 8.5, // project stickers float this far above the top plate (mm)
   stickerSize: 6.2,
   // shadow nodes of the cluster: x, y = where the node's centre lands in the hero (0..1),
@@ -135,14 +135,14 @@ const CFG = {
     { x: 0.8, y: 0.11, depth: 3.8, yaw: -22 },
     { x: 0.93, y: 0.23, depth: 4.6, yaw: 36 },
   ],
-  shadowNarrow: { fade: 0.78, alpha: 0.55 },
+  shadowNarrow: { fade: 0.68, alpha: 0.65 },
   shadowFade: 0.62,   // how far the boards in the distance fade into the paper
-  shadowAlpha: 0.78,  // and how much of the page behind them shows through
+  shadowAlpha: 0.88,  // and how much of the page behind them shows through
   ports: [[30, 36], [46, 33], [62, 22]], // where cluster links land on the runtime plate (board mm)
 };
 
 // ---------------------------------------------------------------------------
-// small math helpers (column-major mat4, WebGPU clip space z in [0,1])
+// small math helpers (column-major mat4, clip space z in [0,1]; the shaders stretch it for GL)
 
 const v3 = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -228,564 +228,595 @@ function hexLinear(hex) {
 }
 
 // ---------------------------------------------------------------------------
-// WGSL
+// GLSL (ES 3.00, for WebGL2)
+//
+// Every program is { vary, vs, fs }: glProgram() puts the header in front of each stage, with
+// VARY as `out` in the vertex stage and `in` in the fragment stage, so the varyings are written
+// once. The matrices give clip space z in [0,1]; clipz() stretches it to GL's [-1,1].
 
-const SCENE_WGSL = /* wgsl */ `
-struct Scene {
-  viewProj: mat4x4f,
-  camPos: vec4f,
-  lightDir: vec4f,
-  layerY: vec4f,
-  focus: vec4f,
-  dim: vec4f,
-  params: vec4f,   // time, explode 0..1, slab thickness, pulse period
-  params2: vec4f,  // pulse speed, top-layer pulse colour (rgb)
-  accents: array<vec4f, 4>,
-  motion: vec4f,   // x: 1 animated, 0 reduced motion; y: the live demo, 0..1
-  clock: vec4f,    // per-layer time: only the active layer's clock runs
-};
-@group(0) @binding(0) var<uniform> S: Scene;
+const GLSL_HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp sampler2DArray;
+`;
+
+const SCENE_GLSL = /* glsl */ `
+layout(std140) uniform Scene {
+  mat4 viewProj;
+  vec4 camPos;
+  vec4 lightDir;
+  vec4 layerY;
+  vec4 focus;
+  vec4 dim;
+  vec4 params;    // time, explode 0..1, slab thickness, pulse period
+  vec4 params2;   // pulse speed, top-layer pulse colour (rgb)
+  vec4 accents[4];
+  vec4 motion;    // x: 1 animated, 0 reduced motion; y: the live demo, 0..1
+  vec4 clock;     // per-layer time: only the active layer's clock runs
+} S;
 
 // one board of the cluster: the hero board or a shadow node in the distance
-struct Node {
-  xf: vec4f,    // offset xyz, yaw (radians)
-  look: vec4f,  // -, alpha, -, how far it fades into the paper
-  haze: vec4f,  // paper rgb, time offset (also seeds surface ids)
-};
-@group(1) @binding(0) var<uniform> NODE: Node;
+layout(std140) uniform Node {
+  vec4 xf;     // offset xyz, yaw (radians)
+  vec4 look;   // -, alpha, -, how far it fades into the paper
+  vec4 haze;   // paper rgb, time offset (also seeds surface ids)
+} NODE;
 
-const INK = vec3f(0.016, 0.014, 0.013);
+const vec3 INK = vec3(0.016, 0.014, 0.013);
 
-fn rotY(p: vec3f) -> vec3f {
-  let c = cos(NODE.xf.w); let s = sin(NODE.xf.w);
-  return vec3f(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+vec4 clipz(vec4 p) { p.z = 2.0 * p.z - p.w; return p; }
+vec3 rotY(vec3 p) {
+  float c = cos(NODE.xf.w), s = sin(NODE.xf.w);
+  return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
 }
-fn toWorld(p: vec3f) -> vec3f { return rotY(p) + NODE.xf.xyz; }
-fn paper() -> vec3f { return NODE.haze.rgb; }
+vec3 toWorld(vec3 p) { return rotY(p) + NODE.xf.xyz; }
+vec3 paper() { return NODE.haze.rgb; }
 // distant boards fade toward the paper, as if only sketched in
-fn finish(col: vec3f) -> vec4f {
-  let L = NODE.look;
-  return vec4f(mix(col, paper(), L.w) * L.y, L.y);
+vec4 finish(vec3 col) {
+  vec4 L = NODE.look;
+  return vec4(mix(col, paper(), L.w) * L.y, L.y);
 }
 
 // nearly cel-shaded: three flat tones, the shade side leaning cool, and a hard glint on metal
-fn toon(base: vec3f, n: vec3f, v: vec3f, metal: f32, rough: f32) -> vec3f {
-  let l = normalize(S.lightDir.xyz);
-  let ndl = dot(n, l);
-  let lit = smoothstep(0.48, 0.52, ndl);
-  let mid = smoothstep(0.06, 0.1, ndl);
-  let shade = base * vec3f(0.58, 0.6, 0.74);
-  let half = base * vec3f(0.8, 0.82, 0.9);
-  let c = mix(shade, mix(half, base, lit), mid);
-  let h = normalize(l + v);
-  let shin = mix(10.0, 48.0, 1.0 - rough);
-  let glint = smoothstep(0.5, 0.56, pow(max(dot(n, h), 0.0), shin)) * metal;
-  return mix(c, mix(base, vec3f(1.0), 0.65), glint);
+vec3 toon(vec3 base, vec3 n, vec3 v, float metal, float rough) {
+  vec3 l = normalize(S.lightDir.xyz);
+  float ndl = dot(n, l);
+  float lit = smoothstep(0.48, 0.52, ndl);
+  float mid = smoothstep(0.06, 0.1, ndl);
+  vec3 shade = base * vec3(0.58, 0.6, 0.74);
+  vec3 halfTone = base * vec3(0.8, 0.82, 0.9);
+  vec3 c = mix(shade, mix(halfTone, base, lit), mid);
+  vec3 h = normalize(l + v);
+  float shin = mix(10.0, 48.0, 1.0 - rough);
+  float glint = smoothstep(0.5, 0.56, pow(max(dot(n, h), 0.0), shin)) * metal;
+  return mix(c, mix(base, vec3(1.0), 0.65), glint);
 }
 
 // g-buffer for the ink pass: octahedral normal, distance from the camera, surface id
-fn oct(n: vec3f) -> vec2f {
-  var p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z));
-  if (n.z < 0.0) { p = (1.0 - abs(p.yx)) * select(vec2f(-1.0), vec2f(1.0), p >= vec2f(0.0)); }
+vec2 oct(vec3 n) {
+  vec2 p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z));
+  if (n.z < 0.0) { p = (1.0 - abs(p.yx)) * (step(vec2(0.0), p) * 2.0 - 1.0); }
   return p;
 }
 // front-board ids are positive, the boards in the distance negative, so even where
 // multisampling blends an edge with the empty background the ink pass can tell them apart
-fn gbuf(n: vec3f, wp: vec3f, id: f32) -> vec4f {
-  let i = 0.05 + 0.95 * fract(id + NODE.haze.w);
-  return vec4f(oct(normalize(n)), length(S.camPos.xyz - wp), select(i, -1.0 - i, NODE.look.w > 0.0));
+vec4 gbuf(vec3 n, vec3 wp, float id) {
+  float i = 0.05 + 0.95 * fract(id + NODE.haze.w);
+  return vec4(oct(normalize(n)), length(S.camPos.xyz - wp), NODE.look.w > 0.0 ? -1.0 - i : i);
 }
-
-struct FragOut { @location(0) color: vec4f, @location(1) g: vec4f };
 `;
 
-const SLAB_WGSL = SCENE_WGSL + /* wgsl */ `
-@group(0) @binding(1) var samp: sampler;
-@group(0) @binding(2) var albedoTex: texture_2d_array<f32>;
-@group(0) @binding(3) var matTex: texture_2d_array<f32>;
+// what the scene's fragment stages write: colour, and the g-buffer
+const SCENE_OUT = /* glsl */ `
+layout(location = 0) out vec4 oColor;
+layout(location = 1) out vec4 oG;
+`;
 
-struct VOut {
-  @builtin(position) pos: vec4f,
-  @location(0) uv: vec2f,
-  @location(1) n: vec3f,
-  @location(2) wp: vec3f,
-  @location(3) @interpolate(flat) layer: u32,
-  @location(4) @interpolate(flat) face: u32,
-  @location(5) depth01: f32,
-  @location(6) lp: vec3f,
-};
+const SLAB_GLSL = {
+  vary: /* glsl */ `
+VARY vec2 vUv;
+VARY vec3 vN;
+VARY vec3 vWp;
+flat VARY int vLayer;
+flat VARY int vFace;
+VARY float vDepth01;
+`,
+  vs: /* glsl */ `
+layout(location = 0) in vec3 aP;
+layout(location = 1) in vec3 aN;
+layout(location = 2) in vec2 aUv;
+layout(location = 3) in float aFace;
 
-@vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) uv: vec2f,
-              @location(3) face: f32, @builtin(instance_index) li: u32) -> VOut {
-  var o: VOut;
-  let lp = vec3f(p.x, S.layerY[li] + p.y * S.params.z, p.z);
-  let wp = toWorld(lp);
-  o.pos = S.viewProj * vec4f(wp, 1.0);
-  o.uv = uv; o.n = rotY(n); o.wp = wp; o.lp = lp; o.layer = li; o.face = u32(face + 0.5);
-  o.depth01 = -p.y;
-  return o;
+void main() {
+  int li = gl_InstanceID;
+  vec3 lp = vec3(aP.x, S.layerY[li] + aP.y * S.params.z, aP.z);
+  vec3 wp = toWorld(lp);
+  gl_Position = clipz(S.viewProj * vec4(wp, 1.0));
+  vUv = aUv; vN = rotY(aN); vWp = wp; vLayer = li; vFace = int(aFace + 0.5);
+  vDepth01 = -aP.y;
 }
+`,
+  fs: /* glsl */ `
+uniform sampler2DArray albedoTex;
+uniform sampler2DArray matTex;
 
-@fragment fn fs(in: VOut) -> FragOut {
-  let li = in.layer;
-  let texel = 1.0 / f32(textureDimensions(matTex).x);
-  let a = textureSample(albedoTex, samp, in.uv, li);
-  let m = textureSample(matTex, samp, in.uv, li);
-  let mx = textureSample(matTex, samp, in.uv + vec2f(texel * 1.5, 0.0), li);
-  let mz = textureSample(matTex, samp, in.uv + vec2f(0.0, texel * 1.5), li);
-  if (in.face != 1u && a.a < 0.5) { discard; }
+void main() {
+  int li = vLayer;
+  float layer = float(li);
+  float texel = 1.0 / float(textureSize(matTex, 0).x);
+  vec4 a = texture(albedoTex, vec3(vUv, layer));
+  vec4 m = texture(matTex, vec3(vUv, layer));
+  vec4 mx = texture(matTex, vec3(vUv + vec2(texel * 1.5, 0.0), layer));
+  vec4 mz = texture(matTex, vec3(vUv + vec2(0.0, texel * 1.5), layer));
+  if (vFace != 1 && a.a < 0.5) { discard; }
 
-  let v = normalize(S.camPos.xyz - in.wp);
-  let focus = S.focus[li];
-  let inner = li == 1u || li == 2u;
+  vec3 v = normalize(S.camPos.xyz - vWp);
+  float focus = S.focus[li];
+  bool inner = li == 1 || li == 2;
 
-  var col = vec3f(0.0);
-  if (in.face == 0u) {
+  vec3 col = vec3(0.0);
+  if (vFace == 0) {
     // a faint height field so pads and copper catch the glint; ink edges use the flat normal
-    let hgt = vec3f(0.6, 0.35, 0.5);
-    let h0 = dot(m.rgb, hgt); let hx = dot(mx.rgb, hgt); let hz = dot(mz.rgb, hgt);
-    let n = rotY(normalize(vec3f(-(hx - h0) * 0.5, 1.0, -(hz - h0) * 0.5)));
-    var metal = m.g;
-    var rough = mix(0.5, 0.25, m.g);
+    vec3 hgt = vec3(0.6, 0.35, 0.5);
+    float h0 = dot(m.rgb, hgt), hx = dot(mx.rgb, hgt), hz = dot(mz.rgb, hgt);
+    vec3 n = rotY(normalize(vec3(-(hx - h0) * 0.5, 1.0, -(hz - h0) * 0.5)));
+    float metal = m.g;
+    float rough = mix(0.5, 0.25, m.g);
     if (inner) { metal = max(metal, m.r * 0.6); }
     col = toon(a.rgb, n, v, metal, rough);
-  } else if (in.face == 1u) {
+  } else if (vFace == 1) {
     // plate edge: FR4 with a copper (inner) or soldermask (outer) skin; the focused layer
     // gets its edge painted in its colour
-    let skin = select(vec3f(0.11, 0.26, 0.11), vec3f(0.78, 0.33, 0.13), inner);
-    let edge = mix(vec3f(0.62, 0.47, 0.2), skin, select(0.0, 1.0, in.depth01 < 0.2));
-    col = toon(mix(edge, S.accents[li].rgb, focus * 0.85), normalize(in.n), v, 0.0, 0.8);
+    vec3 skin = inner ? vec3(0.78, 0.33, 0.13) : vec3(0.11, 0.26, 0.11);
+    vec3 edge = mix(vec3(0.62, 0.47, 0.2), skin, vDepth01 < 0.2 ? 1.0 : 0.0);
+    col = toon(mix(edge, S.accents[li].rgb, focus * 0.85), normalize(vN), v, 0.0, 0.8);
   } else {
-    col = vec3f(0.3, 0.24, 0.12);
+    col = vec3(0.3, 0.24, 0.12);
   }
-  var o: FragOut;
-  o.color = finish(mix(paper(), col, S.dim[li]));
-  o.g = gbuf(select(in.n, vec3f(0.0, 1.0, 0.0), in.face == 0u), in.wp, f32(li) * 0.211 + 0.07);
-  return o;
+  oColor = finish(mix(paper(), col, S.dim[li]));
+  oG = gbuf(vFace == 0 ? vec3(0.0, 1.0, 0.0) : vN, vWp, layer * 0.211 + 0.07);
 }
-`;
-
-const BOX_WGSL = SCENE_WGSL + /* wgsl */ `
-struct VOut {
-  @builtin(position) pos: vec4f,
-  @location(0) n: vec3f,
-  @location(1) wp: vec3f,
-  @location(2) col: vec4f,
-  @location(3) mat: vec4f,
-  @location(4) @interpolate(flat) layer: u32,
-  @location(5) @interpolate(flat) id: f32,
+`,
 };
 
-@vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f,
-              @location(2) ipos: vec4f, @location(3) isize: vec4f,
-              @location(4) icol: vec4f, @location(5) imat: vec4f,
-              @builtin(instance_index) ii: u32) -> VOut {
-  var o: VOut;
-  let lp = p * isize.xyz;
-  let c = cos(ipos.w); let s = sin(ipos.w);
-  let rp = vec3f(lp.x * c + lp.z * s, lp.y, -lp.x * s + lp.z * c);
-  let li = u32(isize.w + 0.5);
-  let wp = toWorld(vec3f(ipos.x, S.layerY[li] + ipos.y, ipos.z) + rp);
-  o.pos = S.viewProj * vec4f(wp, 1.0);
-  o.n = rotY(vec3f(n.x * c + n.z * s, n.y, -n.x * s + n.z * c));
-  o.wp = wp; o.col = icol; o.mat = imat; o.layer = li;
-  o.id = fract(f32(ii) * 0.6180339 + 0.31);
-  return o;
-}
+const BOX_GLSL = {
+  vary: /* glsl */ `
+VARY vec3 vN;
+VARY vec3 vWp;
+VARY vec4 vCol;
+VARY vec4 vMat;
+flat VARY int vLayer;
+flat VARY float vId;
+`,
+  vs: /* glsl */ `
+layout(location = 0) in vec3 aP;
+layout(location = 1) in vec3 aN;
+layout(location = 2) in vec4 iPos;
+layout(location = 3) in vec4 iSize;
+layout(location = 4) in vec4 iCol;
+layout(location = 5) in vec4 iMat;
 
-@fragment fn fs(in: VOut) -> FragOut {
-  let v = normalize(S.camPos.xyz - in.wp);
-  let li = in.layer;
-  var base = in.col.rgb;
-  if (in.mat.z > 0.5 && in.mat.z < 1.5) {
+void main() {
+  vec3 lp = aP * iSize.xyz;
+  float c = cos(iPos.w), s = sin(iPos.w);
+  vec3 rp = vec3(lp.x * c + lp.z * s, lp.y, -lp.x * s + lp.z * c);
+  int li = int(iSize.w + 0.5);
+  vec3 wp = toWorld(vec3(iPos.x, S.layerY[li] + iPos.y, iPos.z) + rp);
+  gl_Position = clipz(S.viewProj * vec4(wp, 1.0));
+  vN = rotY(vec3(aN.x * c + aN.z * s, aN.y, -aN.x * s + aN.z * c));
+  vWp = wp; vCol = iCol; vMat = iMat; vLayer = li;
+  vId = fract(float(gl_InstanceID) * 0.6180339 + 0.31);
+}
+`,
+  fs: /* glsl */ `
+void main() {
+  vec3 v = normalize(S.camPos.xyz - vWp);
+  int li = vLayer;
+  vec3 base = vCol.rgb;
+  if (vMat.z > 0.5 && vMat.z < 1.5) {
     // status LED: a slow heartbeat between off and lit, in flat colour; the live demo drives
     // its LEDs itself
-    let t = fract(S.clock[3] * 0.6);
-    let still = S.motion.x < 0.5 || NODE.look.w > 0.0;
-    let beat = select(exp(-t * 18.0) + 0.6 * exp(-max(t - 0.18, 0.0) * 18.0) * step(0.18, t), 1.0, still);
-    base = mix(base, S.accents[3].rgb * 1.2 + vec3f(0.15), clamp(beat, 0.0, 1.0) * (1.0 - S.motion.y));
+    float t = fract(S.clock[3] * 0.6);
+    bool still = S.motion.x < 0.5 || NODE.look.w > 0.0;
+    float beat = still ? 1.0 : exp(-t * 18.0) + 0.6 * exp(-max(t - 0.18, 0.0) * 18.0) * step(0.18, t);
+    base = mix(base, S.accents[3].rgb * 1.2 + vec3(0.15), clamp(beat, 0.0, 1.0) * (1.0 - S.motion.y));
   }
   // mat.w: a lit LED of the demo, in flat colour
-  let col = mix(toon(base, normalize(in.n), v, in.mat.y, in.mat.x), base, in.mat.w);
-  var o: FragOut;
-  o.color = finish(mix(paper(), col, S.dim[li]));
-  o.g = gbuf(in.n, in.wp, in.id);
-  return o;
+  vec3 col = mix(toon(base, normalize(vN), v, vMat.y, vMat.x), base, vMat.w);
+  oColor = finish(mix(paper(), col, S.dim[li]));
+  oG = gbuf(vN, vWp, vId);
 }
-`;
+`,
+};
 
 // The parts as modelled (parts.bin, from the board's STEP export): one mesh in board mm, flat
 // colours from the models. A demo part is drawn on its own with a Part of its own, which moves,
 // tints or lights what is above a height: a button's cap, a switch's knob, an LED's lens.
-const MESH_WGSL = SCENE_WGSL + /* wgsl */ `
-struct Part {
-  shift: vec4f,  // offset (scene mm) for what is above the height
-  tint: vec4f,   // rgb, how much of it
-  prm: vec4f,    // half board width, half board height, the height (mm above the board), lit 0..1
-};
-@group(2) @binding(0) var<uniform> PART: Part;
+const MESH_GLSL = {
+  vary: /* glsl */ `
+layout(std140) uniform Part {
+  vec4 shift;  // offset (scene mm) for what is above the height
+  vec4 tint;   // rgb, how much of it
+  vec4 prm;    // half board width, half board height, the height (mm above the board), lit 0..1
+} PART;
 
-struct VOut {
-  @builtin(position) pos: vec4f,
-  @location(0) n: vec3f,
-  @location(1) wp: vec3f,
-  @location(2) col: vec3f,
-  @location(3) @interpolate(flat) id: f32,
-  @location(4) lit: f32,
-};
+VARY vec3 vN;
+VARY vec3 vWp;
+VARY vec3 vCol;
+flat VARY float vId;
+VARY float vLit;
+`,
+  vs: /* glsl */ `
+layout(location = 0) in ivec4 aP;
+layout(location = 1) in vec4 aN;
+layout(location = 2) in vec4 aC;
 
-@vertex fn vs(@location(0) p: vec4i, @location(1) n: vec4f, @location(2) c: vec4f) -> VOut {
-  let q = vec3f(p.xyz) / 100.0;   // board mm: x, y down the board, z up from its top face
-  let above = step(PART.prm.z, q.z);
-  let lp = vec3f(q.x - PART.prm.x, S.layerY[3] + q.z, q.y - PART.prm.y) + PART.shift.xyz * above;
-  let wp = toWorld(lp);
-  var o: VOut;
-  o.pos = S.viewProj * vec4f(wp, 1.0);
-  o.n = rotY(vec3f(n.x, n.z, n.y));
-  o.wp = wp;
-  o.col = mix(pow(c.rgb, vec3f(2.2)), PART.tint.rgb, PART.tint.w * above);
-  o.id = fract(f32(p.w) * 0.6180339 + 0.17);
-  o.lit = PART.prm.w * above;
-  return o;
+void main() {
+  vec3 q = vec3(aP.xyz) / 100.0;   // board mm: x, y down the board, z up from its top face
+  float above = step(PART.prm.z, q.z);
+  vec3 lp = vec3(q.x - PART.prm.x, S.layerY[3] + q.z, q.y - PART.prm.y) + PART.shift.xyz * above;
+  vec3 wp = toWorld(lp);
+  gl_Position = clipz(S.viewProj * vec4(wp, 1.0));
+  vN = rotY(vec3(aN.x, aN.z, aN.y));
+  vWp = wp;
+  vCol = mix(pow(aC.rgb, vec3(2.2)), PART.tint.rgb, PART.tint.w * above);
+  vId = fract(float(aP.w) * 0.6180339 + 0.17);
+  vLit = PART.prm.w * above;
 }
-
-@fragment fn fs(in: VOut, @builtin(front_facing) front: bool) -> FragOut {
-  let v = normalize(S.camPos.xyz - in.wp);
-  let n = normalize(in.n) * select(-1.0, 1.0, front);
+`,
+  fs: /* glsl */ `
+void main() {
+  vec3 v = normalize(S.camPos.xyz - vWp);
+  vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   // bright and grey is metal: pins, cans, shells
-  let hi = max(in.col.r, max(in.col.g, in.col.b)); let lo = min(in.col.r, min(in.col.g, in.col.b));
-  let metal = smoothstep(0.25, 0.45, hi) * (1.0 - smoothstep(0.08, 0.2, hi - lo));
-  let col = mix(toon(in.col, n, v, metal, mix(0.6, 0.28, metal)), in.col, in.lit);
-  var o: FragOut;
-  o.color = finish(mix(paper(), col, S.dim[3]));
-  o.g = gbuf(n, in.wp, in.id);
-  return o;
+  float hi = max(vCol.r, max(vCol.g, vCol.b)), lo = min(vCol.r, min(vCol.g, vCol.b));
+  float metal = smoothstep(0.25, 0.45, hi) * (1.0 - smoothstep(0.08, 0.2, hi - lo));
+  vec3 col = mix(toon(vCol, n, v, metal, mix(0.6, 0.28, metal)), vCol, vLit);
+  oColor = finish(mix(paper(), col, S.dim[3]));
+  oG = gbuf(n, vWp, vId);
 }
-`;
-
-const PULSE_WGSL = SCENE_WGSL + /* wgsl */ `
-struct VOut {
-  @builtin(position) pos: vec4f,
-  @location(0) local: vec2f,
-  @location(1) @interpolate(flat) seg: vec4f,   // length, half width, d0, d1
-  @location(2) @interpolate(flat) layer: u32,
+`,
 };
 
-@vertex fn vs(@builtin(vertex_index) vi: u32, @location(0) ab: vec4f, @location(1) prm: vec4f) -> VOut {
-  var corners = array<vec2f, 6>(vec2f(0.0, -1.0), vec2f(1.0, -1.0), vec2f(1.0, 1.0),
-                                vec2f(0.0, -1.0), vec2f(1.0, 1.0), vec2f(0.0, 1.0));
-  let a = ab.xy; let b = ab.zw;
-  let d = b - a; let L = length(d);
-  let dir = select(vec2f(1.0, 0.0), d / max(L, 1e-6), L > 1e-6);
-  let nrm = vec2f(-dir.y, dir.x);
-  let r = prm.x * 0.5 + 0.05;
-  let c = corners[vi];
-  let along = mix(-r, L + r, c.x);
-  let across = c.y * r;
-  let p = a + dir * along + nrm * across;
-  let li = u32(prm.w + 0.5);
-  var o: VOut;
-  o.pos = S.viewProj * vec4f(toWorld(vec3f(p.x, S.layerY[li] + 0.015, p.y)), 1.0);
-  o.local = vec2f(along, across);
-  o.seg = vec4f(L, prm.x * 0.5, prm.y, prm.z);
-  o.layer = li;
-  return o;
-}
+const PULSE_GLSL = {
+  vary: /* glsl */ `
+VARY vec2 vLocal;
+flat VARY vec4 vSeg;   // length, half width, d0, d1
+flat VARY int vLayer;
+`,
+  vs: /* glsl */ `
+layout(location = 0) in vec4 aAb;
+layout(location = 1) in vec4 aPrm;
 
-@fragment fn fs(in: VOut) -> FragOut {
-  let L = in.seg.x; let hw = in.seg.y;
-  let t = clamp(in.local.x, 0.0, L);
-  let dist = length(vec2f(in.local.x - t, in.local.y));
-  let core = 1.0 - smoothstep(hw * 0.55, hw * 0.75, dist);
-  if (core <= 0.001) { discard; }
-  let dd = mix(in.seg.z, in.seg.w, t / max(L, 1e-4));
-  let period = S.params.w;
-  let u = fract(dd / period - S.clock[in.layer] * S.params2.x / period);
-  let dash = smoothstep(0.76, 0.78, u) * smoothstep(1.0, 0.98, u);
-  // the focused layer shows its signals; the top layer keeps a few going at rest
-  let focus = S.focus[in.layer];
-  let rest = select(0.0, 0.55, in.layer == 3u) * clamp((S.dim[in.layer] - 0.5) * 2.0, 0.0, 1.0);
-  let a = dash * core * max(focus, rest) * NODE.look.y * (1.0 - NODE.look.w) * (1.0 - S.motion.y);
-  // the top layer's signals take the colour of the hovered project
-  let col = select(S.accents[in.layer].rgb, S.params2.yzw, in.layer == 3u);
-  var o: FragOut;
-  o.color = vec4f(col * a, a);
-  o.g = vec4f(0.0);
-  return o;
+const vec2 CORNERS[6] = vec2[6](vec2(0.0, -1.0), vec2(1.0, -1.0), vec2(1.0, 1.0),
+                                vec2(0.0, -1.0), vec2(1.0, 1.0), vec2(0.0, 1.0));
+
+void main() {
+  vec2 a = aAb.xy, b = aAb.zw;
+  vec2 d = b - a;
+  float L = length(d);
+  vec2 dir = L > 1e-6 ? d / max(L, 1e-6) : vec2(1.0, 0.0);
+  vec2 nrm = vec2(-dir.y, dir.x);
+  float r = aPrm.x * 0.5 + 0.05;
+  vec2 c = CORNERS[gl_VertexID];
+  float along = mix(-r, L + r, c.x);
+  float across = c.y * r;
+  vec2 p = a + dir * along + nrm * across;
+  int li = int(aPrm.w + 0.5);
+  gl_Position = clipz(S.viewProj * vec4(toWorld(vec3(p.x, S.layerY[li] + 0.015, p.y)), 1.0));
+  vLocal = vec2(along, across);
+  vSeg = vec4(L, aPrm.x * 0.5, aPrm.y, aPrm.z);
+  vLayer = li;
 }
-`;
+`,
+  fs: /* glsl */ `
+void main() {
+  float L = vSeg.x, hw = vSeg.y;
+  float t = clamp(vLocal.x, 0.0, L);
+  float dist = length(vec2(vLocal.x - t, vLocal.y));
+  float core = 1.0 - smoothstep(hw * 0.55, hw * 0.75, dist);
+  if (core <= 0.001) { discard; }
+  float dd = mix(vSeg.z, vSeg.w, t / max(L, 1e-4));
+  float period = S.params.w;
+  float u = fract(dd / period - S.clock[vLayer] * S.params2.x / period);
+  float dash = smoothstep(0.76, 0.78, u) * (1.0 - smoothstep(0.98, 1.0, u));
+  // the focused layer shows its signals; the top layer keeps a few going at rest
+  float focus = S.focus[vLayer];
+  float rest = (vLayer == 3 ? 0.55 : 0.0) * clamp((S.dim[vLayer] - 0.5) * 2.0, 0.0, 1.0);
+  float a = dash * core * max(focus, rest) * NODE.look.y * (1.0 - NODE.look.w) * (1.0 - S.motion.y);
+  // the top layer's signals take the colour of the hovered project
+  vec3 col = vLayer == 3 ? S.params2.yzw : S.accents[vLayer].rgb;
+  oColor = vec4(col * a, a);
+  oG = vec4(0.0);
+}
+`,
+};
 
 // exploded-view guide lines: dashed ink through the mounting holes, from the bottom plate up
-const GUIDE_WGSL = SCENE_WGSL + /* wgsl */ `
-struct VOut {
-  @builtin(position) pos: vec4f,
-  @location(0) q: vec2f,
-  @location(1) y: f32,
+const GUIDE_GLSL = {
+  vary: /* glsl */ `
+VARY vec2 vQ;
+VARY float vY;
+`,
+  vs: /* glsl */ `
+layout(location = 0) in vec4 aHole;
+
+const vec2 CORNERS[6] = vec2[6](vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
+                                vec2(-1.0, 0.0), vec2(1.0, 1.0), vec2(-1.0, 1.0));
+
+void main() {
+  vec2 c = CORNERS[gl_VertexID];
+  float y = mix(S.layerY[0] - S.params.z, S.layerY[3], c.y);
+  vec3 base = toWorld(vec3(aHole.x, 0.0, aHole.y));
+  vec3 toCam = S.camPos.xyz - base;
+  vec3 right = normalize(vec3(toCam.z, 0.0, -toCam.x));
+  gl_Position = clipz(S.viewProj * vec4(base + right * c.x * 0.13 + vec3(0.0, y, 0.0), 1.0));
+  vQ = c;
+  vY = y;
+}
+`,
+  fs: /* glsl */ `
+void main() {
+  float dash = step(0.42, fract(vY / 1.3));
+  float a = dash * 0.5 * smoothstep(0.35, 0.8, S.params.y) * (1.0 - smoothstep(0.6, 1.0, abs(vQ.x)));
+  oColor = vec4(INK * a, a);
+  oG = vec4(0.0);
+}
+`,
 };
 
-@vertex fn vs(@builtin(vertex_index) vi: u32, @location(0) hole: vec4f) -> VOut {
-  var corners = array<vec2f, 6>(vec2f(-1.0, 0.0), vec2f(1.0, 0.0), vec2f(1.0, 1.0),
-                                vec2f(-1.0, 0.0), vec2f(1.0, 1.0), vec2f(-1.0, 1.0));
-  let c = corners[vi];
-  let y = mix(S.layerY[0] - S.params.z, S.layerY[3], c.y);
-  let base = toWorld(vec3f(hole.x, 0.0, hole.y));
-  let toCam = S.camPos.xyz - base;
-  let right = normalize(vec3f(toCam.z, 0.0, -toCam.x));
-  var o: VOut;
-  o.pos = S.viewProj * vec4f(base + right * c.x * 0.13 + vec3f(0.0, y, 0.0), 1.0);
-  o.q = c;
-  o.y = y;
-  return o;
+// value noise on an integer hash, for the paint and the brush
+const NOISE_GLSL = /* glsl */ `
+uint pcg(uint x) {
+  uint v = x * 747796405u + 2891336453u;
+  uint w = ((v >> ((v >> 28u) + 4u)) ^ v) * 277803737u;
+  return (w >> 22u) ^ w;
 }
-
-@fragment fn fs(in: VOut) -> FragOut {
-  let dash = step(0.42, fract(in.y / 1.3));
-  let a = dash * 0.5 * smoothstep(0.35, 0.8, S.params.y) * (1.0 - smoothstep(0.6, 1.0, abs(in.q.x)));
-  var o: FragOut;
-  o.color = vec4f(INK * a, a);
-  o.g = vec4f(0.0);
-  return o;
+float hash(vec2 p) {
+  ivec2 q = ivec2(floor(p));
+  return float(pcg(uint(q.x) ^ pcg(uint(q.y)))) / 4294967295.0;
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 `;
 
 // Hand-drawn marks in the scene: marker, crayon and highlighter strokes and crayon dots.
 // Quads arrive with world-space corners built on the CPU; marks drawn on a plate lie flat on
 // it, the rest turn to face the camera. They are depth-tested, so plates in front hide them.
+// With HIDDEN defined the fragment stage draws the hidden lines: where a stroke flagged in
+// ext.z passes behind a plate it shows dashed and lighter, as a technical drawing would.
 const PAINT = { marker: 0, crayon: 1, highlighter: 2, dot: 3 };
-const PAINT_WGSL = SCENE_WGSL + /* wgsl */ `
-struct VOut {
-  @builtin(position) pos: vec4f,
-  @location(0) uv: vec2f,
-  @location(1) @interpolate(flat) prm: vec4f,   // mode, alpha, d0, d1 (mm along the stroke)
-  @location(2) @interpolate(flat) col: vec4f,   // rgb, seed
-  @location(3) @interpolate(flat) ext: vec4f,   // width (mm), stroke length (mm), x-ray flag, layer clock
-};
+const PAINT_GLSL = {
+  vary: /* glsl */ `
+VARY vec2 vUv;
+flat VARY vec4 vPrm;   // mode, alpha, d0, d1 (mm along the stroke)
+flat VARY vec4 vCol;   // rgb, seed
+flat VARY vec4 vExt;   // width (mm), stroke length (mm), x-ray flag, layer clock
+`,
+  vs: /* glsl */ `
+layout(location = 0) in vec4 aC0;
+layout(location = 1) in vec4 aC1;
+layout(location = 2) in vec4 aC2;
+layout(location = 3) in vec4 aC3;
+layout(location = 4) in vec4 aCol;
+layout(location = 5) in vec4 aExt;
 
-@vertex fn vs(@builtin(vertex_index) vi: u32,
-              @location(0) c0: vec4f, @location(1) c1: vec4f, @location(2) c2: vec4f, @location(3) c3: vec4f,
-              @location(4) col: vec4f, @location(5) ext: vec4f) -> VOut {
-  var uvs = array<vec2f, 6>(vec2f(0.0, 0.0), vec2f(1.0, 0.0), vec2f(1.0, 1.0),
-                            vec2f(0.0, 0.0), vec2f(1.0, 1.0), vec2f(0.0, 1.0));
-  var p = c3.xyz;
-  if (vi == 0u || vi == 3u) { p = c0.xyz; } else if (vi == 1u) { p = c1.xyz; } else if (vi == 2u || vi == 4u) { p = c2.xyz; }
-  var o: VOut;
-  o.pos = S.viewProj * vec4f(p, 1.0);
-  o.uv = uvs[vi];
-  o.prm = vec4f(c0.w, c1.w, c2.w, c3.w);
-  o.col = col; o.ext = ext;
-  return o;
-}
+const vec2 UVS[6] = vec2[6](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
+                            vec2(0.0, 0.0), vec2(1.0, 1.0), vec2(0.0, 1.0));
 
-fn pcg(x: u32) -> u32 {
-  let v = x * 747796405u + 2891336453u;
-  let w = ((v >> ((v >> 28u) + 4u)) ^ v) * 277803737u;
-  return (w >> 22u) ^ w;
+void main() {
+  int vi = gl_VertexID;
+  vec3 p = aC3.xyz;
+  if (vi == 0 || vi == 3) { p = aC0.xyz; } else if (vi == 1) { p = aC1.xyz; } else if (vi == 2 || vi == 4) { p = aC2.xyz; }
+  gl_Position = clipz(S.viewProj * vec4(p, 1.0));
+  vUv = UVS[vi];
+  vPrm = vec4(aC0.w, aC1.w, aC2.w, aC3.w);
+  vCol = aCol; vExt = aExt;
 }
-fn hash(p: vec2f) -> f32 {
-  let q = vec2i(floor(p));
-  return f32(pcg(bitcast<u32>(q.x) ^ pcg(bitcast<u32>(q.y)))) / 4294967295.0;
-}
-fn vnoise(p: vec2f) -> f32 {
-  let i = floor(p); let f = fract(p);
-  let u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2f(1.0, 0.0)), u.x), mix(hash(i + vec2f(0.0, 1.0)), hash(i + vec2f(1.0, 1.0)), u.x), u.y);
-}
-
-fn paint(in: VOut) -> vec4f {
-  let mode = u32(in.prm.x + 0.5);
-  let x = in.uv.y * 2.0 - 1.0;                    // across the stroke
-  let along = mix(in.prm.z, in.prm.w, in.uv.x);
-  let w = in.ext.x;
-  let len = in.ext.y;
-  let seed = in.col.w;
-  let boil = floor(in.ext.w * 8.0);               // its layer's clock: redrawn 8 times a second while active
+`,
+  fs: NOISE_GLSL + /* glsl */ `
+vec4 paint() {
+  int mode = int(vPrm.x + 0.5);
+  float x = vUv.y * 2.0 - 1.0;                    // across the stroke
+  float along = mix(vPrm.z, vPrm.w, vUv.x);
+  float w = vExt.x;
+  float len = vExt.y;
+  float seed = vCol.w;
+  float boil = floor(vExt.w * 8.0);               // its layer's clock: redrawn 8 times a second while active
   // the ends narrow like a pen landing on and leaving the page
-  let ends = max(smoothstep(0.0, w * 0.8, along) * smoothstep(0.0, w * 0.8, len - along), 0.3);
-  var rgb = in.col.rgb;
-  var a = 0.0;
-  if (mode == 0u) {
+  float ends = max(smoothstep(0.0, w * 0.8, along) * smoothstep(0.0, w * 0.8, len - along), 0.3);
+  vec3 rgb = vCol.rgb;
+  float a = 0.0;
+  if (mode == 0) {
     // marker: solid, a little streaky, ink pooling at the edges
-    let edge = 1.0 - smoothstep(0.72, 1.0, abs(x) / ends);
-    a = edge * (0.84 + 0.16 * vnoise(vec2f(along * 2.4, x * 2.0 + seed * 7.0)));
+    float edge = 1.0 - smoothstep(0.72, 1.0, abs(x) / ends);
+    a = edge * (0.84 + 0.16 * vnoise(vec2(along * 2.4, x * 2.0 + seed * 7.0)));
     rgb *= mix(1.0, 0.8, smoothstep(0.4, 0.9, abs(x)));
-  } else if (mode == 1u) {
+  } else if (mode == 1) {
     // crayon: wax catches the tooth of the paper and skips
-    let rag = 0.7 + 0.3 * vnoise(vec2f(along * 2.5, seed * 13.0 + boil));
-    let body = 1.0 - smoothstep(rag - 0.15, rag, abs(x) / ends);
-    let tooth = vnoise(vec2f(along / w * 7.0, x * 2.2) + vec2f(seed * 31.0 + boil * 3.7, boil))
-              * 0.65 + hash(vec2f(along / w * 20.0, x * 6.0) + vec2f(boil * 17.0, seed * 5.0)) * 0.35;
+    float rag = 0.7 + 0.3 * vnoise(vec2(along * 2.5, seed * 13.0 + boil));
+    float body = 1.0 - smoothstep(rag - 0.15, rag, abs(x) / ends);
+    float tooth = vnoise(vec2(along / w * 7.0, x * 2.2) + vec2(seed * 31.0 + boil * 3.7, boil))
+                * 0.65 + hash(vec2(along / w * 20.0, x * 6.0) + vec2(boil * 17.0, seed * 5.0)) * 0.35;
     a = body * smoothstep(0.18, 0.42, tooth);
-  } else if (mode == 2u) {
+  } else if (mode == 2) {
     // highlighter: flat, translucent, square-ish ends
     a = (1.0 - smoothstep(0.86, 1.0, abs(x))) * 0.42
       * smoothstep(0.0, w * 0.25, along) * smoothstep(0.0, w * 0.25, len - along);
   } else {
     // crayon dot
-    let r = length(in.uv * 2.0 - 1.0);
-    a = (1.0 - smoothstep(0.66, 1.0, r)) * smoothstep(0.18, 0.42, vnoise(in.uv * 5.0 + vec2f(seed * 17.0 + boil, boil)));
+    float r = length(vUv * 2.0 - 1.0);
+    a = (1.0 - smoothstep(0.66, 1.0, r)) * smoothstep(0.18, 0.42, vnoise(vUv * 5.0 + vec2(seed * 17.0 + boil, boil)));
   }
-  a *= in.prm.y;
-  return vec4f(rgb * a, a);
+  a *= vPrm.y;
+  return vec4(rgb * a, a);
 }
 
-@fragment fn fs(in: VOut) -> FragOut {
-  var o: FragOut;
-  o.color = paint(in);
-  o.g = vec4f(0.0);
-  return o;
+void main() {
+#ifdef HIDDEN
+  if (vExt.z < 0.5) { discard; }
+  float along = mix(vPrm.z, vPrm.w, vUv.x);
+  float dash = step(0.5, fract(along / (vExt.x * 2.4)));
+  oColor = paint() * 0.45 * dash;
+#else
+  oColor = paint();
+#endif
+  oG = vec4(0.0);
 }
-
-// hidden lines: where a stroke flagged in ext.z passes behind a plate it shows dashed and lighter,
-// as a technical drawing would
-@fragment fn fsHidden(in: VOut) -> FragOut {
-  if (in.ext.z < 0.5) { discard; }
-  let along = mix(in.prm.z, in.prm.w, in.uv.x);
-  let dash = step(0.5, fract(along / (in.ext.x * 2.4)));
-  var o: FragOut;
-  o.color = paint(in) * 0.45 * dash;
-  o.g = vec4f(0.0);
-  return o;
-}
-`;
-
-const FULLSCREEN_VS = /* wgsl */ `
-struct FsOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
-@vertex fn vs(@builtin(vertex_index) i: u32) -> FsOut {
-  let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-  var o: FsOut;
-  o.pos = vec4f(p * 2.0 - 1.0, 0.0, 1.0);
-  o.uv = vec2f(p.x, 1.0 - p.y);
-  return o;
-}
-`;
-
-const MIP_WGSL = FULLSCREEN_VS + /* wgsl */ `
-@group(0) @binding(0) var src: texture_2d<f32>;
-@group(0) @binding(1) var smp: sampler;
-@fragment fn fs(in: FsOut) -> @location(0) vec4f { return textureSample(src, smp, in.uv); }
-`;
+`,
+};
 
 // Ink pass over the flat-shaded scene: fine lines where depth folds, normals turn or one
 // surface meets another, and a heavy brush line round the front board's whole silhouette.
 // The boards in the distance get no fine ink (too small, it speckles), only a lighter brush
 // round their outline while the cluster is in focus. The canvas is transparent, so the page
-// shows through.
-const COMPOSITE_WGSL = FULLSCREEN_VS + /* wgsl */ `
-@group(0) @binding(0) var sceneTex: texture_2d<f32>;
-@group(0) @binding(1) var gTex: texture_2d<f32>;
+// shows through. Pixels are counted from the top left here, as the brush's noise was drawn.
+const COMPOSITE_GLSL = {
+  vs: /* glsl */ `
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+`,
+  fs: /* glsl */ `
+uniform sampler2D sceneTex;
+uniform sampler2D gTex;
 // fine ink radius (px), brush half-width (px), distant outline strength (0..1), its half-width (px)
-@group(0) @binding(2) var<uniform> P: vec4f;
+uniform vec4 P;
+out vec4 oColor;
 
-const INK = vec3f(0.016, 0.014, 0.013);
+const vec3 INK = vec3(0.016, 0.014, 0.013);
 
-fn unoct(e: vec2f) -> vec3f {
-  var n = vec3f(e, 1.0 - abs(e.x) - abs(e.y));
-  let t = max(-n.z, 0.0);
-  n.x += select(t, -t, n.x >= 0.0);
-  n.y += select(t, -t, n.y >= 0.0);
+vec3 unoct(vec2 e) {
+  vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y));
+  float t = max(-n.z, 0.0);
+  n.x += n.x >= 0.0 ? -t : t;
+  n.y += n.y >= 0.0 ? -t : t;
   return normalize(n);
 }
-fn G(p: vec2i) -> vec4f {
-  return textureLoad(gTex, clamp(p, vec2i(0), vec2i(textureDimensions(gTex)) - 1), 0);
+vec4 G(ivec2 p) {
+  ivec2 size = textureSize(gTex, 0);
+  ivec2 q = clamp(p, ivec2(0), size - 1);
+  return texelFetch(gTex, ivec2(q.x, size.y - 1 - q.y), 0);
 }
-fn front(g: vec4f) -> bool { return g.z > 0.0 && g.w > 0.0; }
+bool front(vec4 g) { return g.z > 0.0 && g.w > 0.0; }
 // mask 0: the front board; mask 1: any board at all, so the outline runs where boards meet paper
-fn occ(p: vec2i, m: i32) -> bool { let g = G(p); return select(front(g), g.z > 0.0, m == 1); }
-fn encode(c: f32) -> f32 {
-  return select(1.055 * pow(c, 1.0 / 2.4) - 0.055, c * 12.92, c <= 0.0031308);
+bool occ(ivec2 p, int m) { vec4 g = G(p); return m == 1 ? g.z > 0.0 : front(g); }
+float encode(float c) {
+  return c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1.0 / 2.4) - 0.055;
 }
-fn pcg(x: u32) -> u32 {
-  let v = x * 747796405u + 2891336453u;
-  let w = ((v >> ((v >> 28u) + 4u)) ^ v) * 277803737u;
-  return (w >> 22u) ^ w;
-}
-fn hash(p: vec2f) -> f32 {
-  let q = vec2i(floor(p));
-  return f32(pcg(bitcast<u32>(q.x) ^ pcg(bitcast<u32>(q.y)))) / 4294967295.0;
-}
-fn vnoise(p: vec2f) -> f32 {
-  let i = floor(p); let f = fract(p);
-  let u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2f(1.0, 0.0)), u.x), mix(hash(i + vec2f(0.0, 1.0)), hash(i + vec2f(1.0, 1.0)), u.x), u.y);
-}
-
-const DIRS = array<vec2f, 16>(
-  vec2f(1.0, 0.0), vec2f(0.924, 0.383), vec2f(0.707, 0.707), vec2f(0.383, 0.924),
-  vec2f(0.0, 1.0), vec2f(-0.383, 0.924), vec2f(-0.707, 0.707), vec2f(-0.924, 0.383),
-  vec2f(-1.0, 0.0), vec2f(-0.924, -0.383), vec2f(-0.707, -0.707), vec2f(-0.383, -0.924),
-  vec2f(0.0, -1.0), vec2f(0.383, -0.924), vec2f(0.707, -0.707), vec2f(0.924, -0.383));
+` + NOISE_GLSL + /* glsl */ `
+const vec2 DIRS[16] = vec2[16](
+  vec2(1.0, 0.0), vec2(0.924, 0.383), vec2(0.707, 0.707), vec2(0.383, 0.924),
+  vec2(0.0, 1.0), vec2(-0.383, 0.924), vec2(-0.707, 0.707), vec2(-0.924, 0.383),
+  vec2(-1.0, 0.0), vec2(-0.924, -0.383), vec2(-0.707, -0.707), vec2(-0.383, -0.924),
+  vec2(0.0, -1.0), vec2(0.383, -0.924), vec2(0.707, -0.707), vec2(0.924, -0.383));
 
 // a brush line along a mask's silhouette: distance to the edge, a width that swells and thins
 // along it, and dry streaks running with the stroke toward its outer edge
-fn brushLine(px: vec2i, pf: vec2f, W: f32, m: i32, seed: f32) -> f32 {
-  let inside = occ(px, m);
-  let R = i32(ceil(W * 1.6));
-  var near = inside != occ(px + vec2i(1, 0), m) || inside != occ(px + vec2i(0, 1), m);
-  for (var k = 0; k < 16; k += 2) {
-    if (occ(px + vec2i(round(DIRS[k] * f32(R))), m) != inside) { near = true; }
+float brushLine(ivec2 px, vec2 pf, float W, int m, float seed) {
+  bool inside = occ(px, m);
+  int R = int(ceil(W * 1.6));
+  bool close = inside != occ(px + ivec2(1, 0), m) || inside != occ(px + ivec2(0, 1), m);
+  for (int k = 0; k < 16; k += 2) {
+    if (occ(px + ivec2(roundEven(DIRS[k] * float(R))), m) != inside) { close = true; }
   }
-  if (!near) { return 0.0; }
-  var d = f32(R) + 1.0;
-  var nrm = vec2f(0.0);
-  for (var rr = 1; rr <= R; rr++) {
-    var hit = false;
-    for (var k = 0; k < 16; k++) {
-      if (occ(px + vec2i(round(DIRS[k] * f32(rr))), m) != inside) { hit = true; nrm += DIRS[k]; }
+  if (!close) { return 0.0; }
+  float d = float(R) + 1.0;
+  vec2 nrm = vec2(0.0);
+  for (int rr = 1; rr <= R; rr++) {
+    bool hit = false;
+    for (int k = 0; k < 16; k++) {
+      if (occ(px + ivec2(roundEven(DIRS[k] * float(rr))), m) != inside) { hit = true; nrm += DIRS[k]; }
     }
-    if (hit) { d = f32(rr) - 0.5; break; }
+    if (hit) { d = float(rr) - 0.5; break; }
   }
-  let wv = W * (0.5 + 0.95 * (vnoise(pf / (W * 18.0) + seed) * 0.7 + vnoise(pf / (W * 5.0) + 11.0 + seed) * 0.3));
-  let lim = select(wv, wv * 0.4, inside);   // the brush mostly rides outside the shape
-  var b = 1.0 - smoothstep(lim - 0.8, lim + 0.6, d);
-  let n = normalize(nrm + vec2f(1e-4, 0.0));
-  let t = vec2f(-n.y, n.x);
-  let q = vec2f(dot(pf, t) / (W * 7.0), dot(pf, n) / (W * 0.42));
-  let streak = vnoise(q + seed) * 0.7 + vnoise(q * 2.3 + 7.0 + seed) * 0.3;
-  b *= mix(1.0, smoothstep(0.2, 0.48, streak), smoothstep(lim * 0.3, lim, d) * select(1.0, 0.0, inside));
+  float wv = W * (0.5 + 0.95 * (vnoise(pf / (W * 18.0) + seed) * 0.7 + vnoise(pf / (W * 5.0) + 11.0 + seed) * 0.3));
+  float lim = inside ? wv * 0.4 : wv;   // the brush mostly rides outside the shape
+  float b = 1.0 - smoothstep(lim - 0.8, lim + 0.6, d);
+  vec2 n = normalize(nrm + vec2(1e-4, 0.0));
+  vec2 t = vec2(-n.y, n.x);
+  vec2 q = vec2(dot(pf, t) / (W * 7.0), dot(pf, n) / (W * 0.42));
+  float streak = vnoise(q + seed) * 0.7 + vnoise(q * 2.3 + 7.0 + seed) * 0.3;
+  b *= mix(1.0, smoothstep(0.2, 0.48, streak), smoothstep(lim * 0.3, lim, d) * (inside ? 0.0 : 1.0));
   return b;
 }
 
-@fragment fn fs(in: FsOut) -> @location(0) vec4f {
-  let px = vec2i(in.pos.xy);
-  let pf = in.pos.xy;
-  let sc = textureLoad(sceneTex, px, 0);
-  let c = G(px);
-  let inside = front(c);
+void main() {
+  vec2 pf = vec2(gl_FragCoord.x, float(textureSize(gTex, 0).y) - gl_FragCoord.y);
+  ivec2 px = ivec2(pf);
+  vec4 sc = texelFetch(sceneTex, ivec2(gl_FragCoord.xy), 0);
+  vec4 c = G(px);
+  bool inside = front(c);
 
   // fine ink: creases and part edges inside the front board
-  var e = 0.0;
+  float e = 0.0;
   if (inside) {
-    let r = i32(P.x);
-    var nb = array<vec4f, 4>(G(px + vec2i(-r, 0)), G(px + vec2i(r, 0)), G(px + vec2i(0, -r)), G(px + vec2i(0, r)));
-    let nc = unoct(c.xy);
-    for (var k = 0; k < 2; k++) {
-      let a = nb[k * 2];
-      let b = nb[k * 2 + 1];
+    int r = int(P.x);
+    vec4 nb[4] = vec4[4](G(px + ivec2(-r, 0)), G(px + ivec2(r, 0)), G(px + ivec2(0, -r)), G(px + ivec2(0, r)));
+    vec3 nc = unoct(c.xy);
+    for (int k = 0; k < 2; k++) {
+      vec4 a = nb[k * 2];
+      vec4 b = nb[k * 2 + 1];
       if (front(a) && front(b)) {
         e = max(e, smoothstep(0.004, 0.012, abs(a.z + b.z - 2.0 * c.z) / min(c.z, min(a.z, b.z))));
       }
     }
-    for (var k = 0; k < 4; k++) {
-      let g = nb[k];
+    for (int k = 0; k < 4; k++) {
+      vec4 g = nb[k];
       if (front(g)) {
-        e = max(e, smoothstep(0.82, 0.6, dot(nc, unoct(g.xy))));
+        e = max(e, 1.0 - smoothstep(0.6, 0.82, dot(nc, unoct(g.xy))));
         e = max(e, step(0.004, abs(c.w - g.w)));
       }
     }
   }
 
   // the heavy brush round the front board, and a lighter one round the boards in the distance
-  var brush = brushLine(px, pf, P.y, 0, 0.0);
+  float brush = brushLine(px, pf, P.y, 0, 0.0);
   if (P.z > 0.0 && !inside) { brush = max(brush, brushLine(px, pf, P.w, 1, 37.0) * P.z * 0.8); }
 
-  let k = max(e, brush);
-  let rgb = sc.rgb * (1.0 - k) + INK * k;
-  let a = sc.a * (1.0 - k) + k;
-  if (a <= 0.0) { return vec4f(0.0); }
-  let u = rgb / a;
-  return vec4f(vec3f(encode(u.r), encode(u.g), encode(u.b)) * a, a);
+  float k = max(e, brush);
+  vec3 rgb = sc.rgb * (1.0 - k) + INK * k;
+  float a = sc.a * (1.0 - k) + k;
+  if (a <= 0.0) { oColor = vec4(0.0); return; }
+  vec3 u = rgb / a;
+  oColor = vec4(vec3(encode(u.r), encode(u.g), encode(u.b)) * a, a);
 }
-`;
+`,
+};
+
+// compile and link one of the programs above; scene programs get the scene's uniforms and
+// functions and write colour and the g-buffer
+function glProgram(gl, src, { scene = true, defines = '' } = {}) {
+  const stage = (type, vary, body) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, `${GLSL_HEAD}${defines}#define VARY ${vary}\n${scene ? SCENE_GLSL : ''}${src.vary || ''}${body}`);
+    gl.compileShader(sh);
+    return sh;
+  };
+  const vs = stage(gl.VERTEX_SHADER, 'out', src.vs);
+  const fs = stage(gl.FRAGMENT_SHADER, 'in', (scene ? SCENE_OUT : '') + src.fs);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) {
+    const log = [gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs), gl.getProgramInfoLog(prog)].filter(Boolean).join('\n');
+    throw new Error(`a shader did not build: ${log}`);
+  }
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  // the uniform blocks keep fixed binding points: 0 the scene, 1 the node, 2 the part
+  ['Scene', 'Node', 'Part'].forEach((name, slot) => {
+    const i = gl.getUniformBlockIndex(prog, name);
+    if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(prog, i, slot);
+  });
+  return prog;
+}
 
 // ---------------------------------------------------------------------------
 // geometry builders
@@ -1053,7 +1084,6 @@ export async function mountPcbHero(root, opts = {}) {
   });
   const uplinkTag = extras.uplink && mkTag(extras.uplink.name, extras.uplink.text, extras.uplink.accent || appAccent, 'is-uplink');
   const clusterTag = extras.cluster && mkTag(extras.cluster.name, extras.cluster.text, runtimeAccent, 'is-cluster is-marker');
-  const nodeTags = (extras.cluster?.nodes || []).map((n) => mkTag(n, '', runtimeAccent, 'is-node is-marker'));
   const backdrop = opts.backdrop && document.createElement('div');
   if (backdrop) {
     backdrop.className = 'pcb-hero__backdrop';
@@ -1137,18 +1167,15 @@ export async function mountPcbHero(root, opts = {}) {
   }
   if (demo) root.append(trySign, controls);
 
-  if (!navigator.gpu) return fail('WebGPU is not available in this browser.');
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!adapter) return fail('No WebGPU adapter.');
-  const device = await adapter.requestDevice();
+  // WebGL2, transparent and premultiplied over the page. The scene is drawn to half-float
+  // targets, which take an extension to render to.
+  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+  if (!gl) return fail('WebGL2 is not available in this browser.');
+  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return fail('This browser cannot draw to half-float textures.');
 
   const dataPromise = opts.data ? Promise.resolve(opts.data) : fetch(opts.dataUrl || new URL('./pcb.json', import.meta.url)).then((r) => r.json());
   const data = withDemoParts(await dataPromise, demo);
 
-  // --- canvas: transparent, premultiplied over the page
-  const ctx = canvas.getContext('webgpu');
-  const outFormat = navigator.gpu.getPreferredCanvasFormat();
-  ctx.configure({ device, format: outFormat, alphaMode: 'premultiplied' });
 
   // --- textures
   const pxPerMm = opts.pxPerMm || (devicePixelRatio > 1.5 ? 32 : 26);
@@ -1162,20 +1189,26 @@ export async function mountPcbHero(root, opts = {}) {
   // the handwriting, before the plates are drawn: some of it is written on them
   try { await document.fonts.load('700 16px Caveat'); } catch (e) { /* falls back to cursive */ }
   const { width: texW, height: texH, layers: canvases } = buildLayerCanvases(data, pxPerMm, artImages);
+  // one array texture each for colour and material, a layer per plate, as the canvases are
+  // (not premultiplied, first row first)
   const mipLevels = Math.floor(Math.log2(Math.max(texW, texH))) + 1;
-  const mkArray = (format) => device.createTexture({
-    size: [texW, texH, 4], format, mipLevelCount: mipLevels,
-    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
-  });
-  const albedoTex = mkArray('rgba8unorm-srgb');
-  const matTex = mkArray('rgba8unorm');
-  canvases.forEach((c, i) => {
-    device.queue.copyExternalImageToTexture({ source: c.albedo }, { texture: albedoTex, origin: [0, 0, i] }, [texW, texH]);
-    device.queue.copyExternalImageToTexture({ source: c.mat }, { texture: matTex, origin: [0, 0, i] }, [texW, texH]);
-  });
-  const linearClamp = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
-  generateMips(device, albedoTex, 'rgba8unorm-srgb', 4, mipLevels, linearClamp);
-  generateMips(device, matTex, 'rgba8unorm', 4, mipLevels, linearClamp);
+  const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic');
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  const mkArray = (format, pick) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, mipLevels, format, texW, texH, canvases.length);
+    canvases.forEach((c, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, texW, texH, 1, gl.RGBA, gl.UNSIGNED_BYTE, pick(c)));
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (anisoExt) gl.texParameterf(gl.TEXTURE_2D_ARRAY, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    return t;
+  };
+  const albedoTex = mkArray(gl.SRGB8_ALPHA8, (c) => c.albedo);
+  const matTex = mkArray(gl.RGBA8, (c) => c.mat);
   // project stickers: the logo on a white die-cut with a hard shadow, drawn once
   const STICKER_PX = 192, STICKER_BODY = 0.84;
   const stickers = await Promise.all(extras.apps.map(async (a) => {
@@ -1203,20 +1236,45 @@ export async function mountPcbHero(root, opts = {}) {
     }
     return c;
   }));
-  const aniso = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 8, addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
 
   // --- buffers
-  const mkBuf = (arr, usage) => {
-    const b = device.createBuffer({ size: Math.max(16, arr.byteLength), usage: usage | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(b, 0, arr);
+  const mkBuf = (arr, usage = gl.STATIC_DRAW) => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, arr, usage);
     return b;
   };
+  // a vertex array over one or more buffers: { buf, stride, instanced, attrs }, each attribute
+  // [location, components, offset, type (float), 'int' or 'norm' (as it is)]
+  const mkVao = (...streams) => {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    for (const { buf, stride, instanced, attrs } of streams) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      for (const [loc, size, offset, type = gl.FLOAT, mode] of attrs) {
+        gl.enableVertexAttribArray(loc);
+        if (mode === 'int') gl.vertexAttribIPointer(loc, size, type, stride, offset);
+        else gl.vertexAttribPointer(loc, size, type, mode === 'norm', stride, offset);
+        if (instanced) gl.vertexAttribDivisor(loc, 1);
+      }
+    }
+    gl.bindVertexArray(null);
+    return vao;
+  };
+  const vec4s = (n, first = 0) => [...Array(n)].map((_, i) => [first + i, 4, i * 16]);
+  const mkUniforms = (bytes) => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.UNIFORM_BUFFER, b);
+    gl.bufferData(gl.UNIFORM_BUFFER, bytes, gl.DYNAMIC_DRAW);
+    return b;
+  };
+  const writeUniforms = (b, data) => { gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, data); };
   const slabVerts = buildSlab(data.board);
-  const slabBuf = mkBuf(slabVerts, GPUBufferUsage.VERTEX);
+  const slabBuf = mkBuf(slabVerts);
   const cubeVerts = buildCube();
-  const cubeBuf = mkBuf(cubeVerts, GPUBufferUsage.VERTEX);
+  const cubeBuf = mkBuf(cubeVerts);
   const { data: partData, dyn: partDyn, ranges: partRanges } = buildParts(data);
-  const partBuf = mkBuf(partData, GPUBufferUsage.VERTEX);
+  const partBuf = mkBuf(partData, gl.DYNAMIC_DRAW);
   // a demo part's instance, changed in place: its height above the plate, colour and glow
   const setPart = (i, { x, y, z, sy, rgb, lit } = {}) => {
     if (i === undefined) return;
@@ -1227,120 +1285,60 @@ export async function mountPcbHero(root, opts = {}) {
     if (sy !== undefined) partData[o + 5] = sy;
     if (rgb) partData.set(rgb, o + 8);
     if (lit !== undefined) partData[o + 15] = lit;
-    device.queue.writeBuffer(partBuf, o * 4, partData, o, 16);
+    gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, partData, o, 16);
   };
   const pulseData = buildPulses(data, layerDefs);
-  const pulseBuf = mkBuf(pulseData, GPUBufferUsage.VERTEX);
+  const pulseBuf = mkBuf(pulseData);
   const hx = data.board.w / 2, hz = data.board.h / 2;
   // mounting holes carry the exploded-view guide lines
   const holeData = new Float32Array(data.holes.filter(([, , d]) => d >= 2).flatMap(([x, y, d, w]) => [x - hx, y - hz, d, w]));
-  const holeBuf = mkBuf(holeData, GPUBufferUsage.VERTEX);
-  const sceneUBO = device.createBuffer({ size: 272, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const holeBuf = mkBuf(holeData);
+  const sceneUBO = mkUniforms(272);
 
-  // the hero board is node 0; shadow nodes follow, one 256-byte slot each (dynamic offsets)
-  const NODE_STRIDE = 256;
-  const shadowNodes = cfg.nodes.slice(0, Math.max(0, extras.cluster?.nodes?.length ?? cfg.nodes.length));
+  // the hero board is node 0; shadow nodes follow, one slot each in the same buffer, as far
+  // apart as uniform buffer ranges have to start
+  const UBO_ALIGN = gl.getParameter(gl.UNIFORM_BUFFER_OFFSET_ALIGNMENT) || 1;
+  const NODE_STRIDE = Math.ceil(256 / UBO_ALIGN) * UBO_ALIGN;
+  const shadowNodes = cfg.nodes.slice(0, Math.max(0, extras.cluster?.nodes ?? cfg.nodes.length));
   const nodeCount = 1 + shadowNodes.length;
-  const nodeUBO = device.createBuffer({ size: NODE_STRIDE * nodeCount, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const nodeUBO = mkUniforms(NODE_STRIDE * nodeCount);
   const MAX_PAINT = 4096;
   const PAINT_FLOATS = 24;
   const paintData = new Float32Array(MAX_PAINT * PAINT_FLOATS);
-  const paintBuf = device.createBuffer({ size: paintData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+  const paintBuf = mkBuf(paintData.byteLength, gl.DYNAMIC_DRAW);
 
-  // --- pipelines
-  const SAMPLES = 4;
-  const RT = 'rgba16float'; // scene colour and g-buffer
+  // --- programs and vertex arrays
   // opaque surfaces write colour and the g-buffer; marks painted on top only blend colour
-  const over = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' };
-  const sceneTargets = (painted) => painted
-    ? [{ format: RT, blend: { color: over, alpha: over } }, { format: RT, writeMask: 0 }]
-    : [{ format: RT }, { format: RT }];
-  const sceneBGL = device.createBindGroupLayout({
-    entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: {} },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '2d-array' } },
-      { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '2d-array' } },
-    ],
-  });
-  const sceneBG = device.createBindGroup({
-    layout: sceneBGL,
-    entries: [
-      { binding: 0, resource: { buffer: sceneUBO } },
-      { binding: 1, resource: aniso },
-      { binding: 2, resource: albedoTex.createView({ dimension: '2d-array' }) },
-      { binding: 3, resource: matTex.createView({ dimension: '2d-array' }) },
-    ],
-  });
-  const nodeBGL = device.createBindGroupLayout({
-    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { hasDynamicOffset: true, minBindingSize: 48 } }],
-  });
-  const nodeBG = device.createBindGroup({ layout: nodeBGL, entries: [{ binding: 0, resource: { buffer: nodeUBO, size: 48 } }] });
-  const sceneLayout = device.createPipelineLayout({ bindGroupLayouts: [sceneBGL, nodeBGL] });
-  const depthOpaque = { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' };
-  const depthPaint = { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'less-equal' };
-  const ms = { count: SAMPLES };
-  const mod = (code) => device.createShaderModule({ code });
+  let P;
+  try {
+    P = {
+      slab: glProgram(gl, SLAB_GLSL), box: glProgram(gl, BOX_GLSL), mesh: glProgram(gl, MESH_GLSL),
+      pulse: glProgram(gl, PULSE_GLSL), guide: glProgram(gl, GUIDE_GLSL),
+      paint: glProgram(gl, PAINT_GLSL), paintHidden: glProgram(gl, PAINT_GLSL, { defines: '#define HIDDEN\n' }),
+      comp: glProgram(gl, COMPOSITE_GLSL, { scene: false }),
+    };
+  } catch (e) {
+    return fail(e.message);
+  }
+  // texture units: 0 and 1 the plates' colour and material, 2 and 3 the scene and its g-buffer
+  const setSamplers = (prog, names) => {
+    gl.useProgram(prog);
+    for (const [name, unit] of Object.entries(names)) gl.uniform1i(gl.getUniformLocation(prog, name), unit);
+  };
+  setSamplers(P.slab, { albedoTex: 0, matTex: 1 });
+  setSamplers(P.comp, { sceneTex: 2, gTex: 3 });
+  const compP = gl.getUniformLocation(P.comp, 'P');
 
-  const slabMod = mod(SLAB_WGSL);
-  const slabPipe = device.createRenderPipeline({
-    layout: sceneLayout,
-    vertex: {
-      module: slabMod, entryPoint: 'vs',
-      buffers: [{ arrayStride: 36, attributes: [
-        { shaderLocation: 0, offset: 0, format: 'float32x3' },
-        { shaderLocation: 1, offset: 12, format: 'float32x3' },
-        { shaderLocation: 2, offset: 24, format: 'float32x2' },
-        { shaderLocation: 3, offset: 32, format: 'float32' },
-      ] }],
-    },
-    fragment: { module: slabMod, entryPoint: 'fs', targets: sceneTargets(false) },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-    depthStencil: depthOpaque, multisample: ms,
-  });
-  const boxMod = mod(BOX_WGSL);
-  const boxPipe = device.createRenderPipeline({
-    layout: sceneLayout,
-    vertex: {
-      module: boxMod, entryPoint: 'vs',
-      buffers: [
-        { arrayStride: 24, attributes: [
-          { shaderLocation: 0, offset: 0, format: 'float32x3' },
-          { shaderLocation: 1, offset: 12, format: 'float32x3' },
-        ] },
-        { arrayStride: 64, stepMode: 'instance', attributes: [
-          { shaderLocation: 2, offset: 0, format: 'float32x4' },
-          { shaderLocation: 3, offset: 16, format: 'float32x4' },
-          { shaderLocation: 4, offset: 32, format: 'float32x4' },
-          { shaderLocation: 5, offset: 48, format: 'float32x4' },
-        ] },
-      ],
-    },
-    fragment: { module: boxMod, entryPoint: 'fs', targets: sceneTargets(false) },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-    depthStencil: depthOpaque, multisample: ms,
-  });
+  const slabVao = mkVao({ buf: slabBuf, stride: 36, attrs: [[0, 3, 0], [1, 3, 12], [2, 2, 24], [3, 1, 32]] });
+  const boxVao = (instances) => mkVao(
+    { buf: cubeBuf, stride: 24, attrs: [[0, 3, 0], [1, 3, 12]] },
+    { buf: instances, stride: 64, instanced: true, attrs: vec4s(4, 2) },
+  );
+  const partVao = boxVao(partBuf);
   // --- the modelled parts (parts.bin): loaded after the first frames; boxes stand in until then,
   // and for good for the boards in the distance and for any part without a model
-  const PART_STRIDE = 256;
-  const partBGL = device.createBindGroupLayout({
-    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { hasDynamicOffset: true, minBindingSize: 48 } }],
-  });
-  const meshMod = mod(MESH_WGSL);
-  const meshPipe = device.createRenderPipeline({
-    layout: device.createPipelineLayout({ bindGroupLayouts: [sceneBGL, nodeBGL, partBGL] }),
-    vertex: {
-      module: meshMod, entryPoint: 'vs',
-      buffers: [{ arrayStride: 16, attributes: [
-        { shaderLocation: 0, offset: 0, format: 'sint16x4' },
-        { shaderLocation: 1, offset: 8, format: 'snorm8x4' },
-        { shaderLocation: 2, offset: 12, format: 'unorm8x4' },
-      ] }],
-    },
-    fragment: { module: meshMod, entryPoint: 'fs', targets: sceneTargets(false) },
-    primitive: { topology: 'triangle-list', cullMode: 'none' },
-    depthStencil: depthOpaque, multisample: ms,
-  });
+  const PART_STRIDE = NODE_STRIDE;
   let mesh = null;
   async function loadMesh(url) {
     const res = await fetch(url);
@@ -1349,10 +1347,13 @@ export async function mountPcbHero(root, opts = {}) {
     const headLen = new DataView(buf).getUint32(0, true);
     const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, headLen)));
     const vOff = 4 + headLen, vBytes = head.vertices * head.stride, iBytes = head.indices * 4;
-    const vbuf = device.createBuffer({ size: vBytes, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(vbuf, 0, buf, vOff, vBytes);
-    const ibuf = device.createBuffer({ size: iBytes, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(ibuf, 0, buf, vOff + vBytes, iBytes);
+    const vbuf = mkBuf(new Uint8Array(buf, vOff, vBytes));
+    const vao = mkVao({ buf: vbuf, stride: head.stride, attrs: [[0, 4, 0, gl.SHORT, 'int'], [1, 4, 8, gl.BYTE, 'norm'], [2, 4, 12, gl.UNSIGNED_BYTE, 'norm']] });
+    // the index buffer belongs to the vertex array
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(buf, vOff + vBytes, iBytes), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
     // which model is which board part: the model whose footprint holds the part's centre
     // (the smallest, where several do)
     const modelOf = new Map();
@@ -1373,13 +1374,12 @@ export async function mountPcbHero(root, opts = {}) {
     let at = 0;
     for (const m of cuts) { if (m.first > at) runs.push([at, m.first - at]); at = m.first + m.count; }
     if (head.indices > at) runs.push([at, head.indices - at]);
-    const ubo = device.createBuffer({ size: PART_STRIDE * (dynParts.length + 1), usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const bg = device.createBindGroup({ layout: partBGL, entries: [{ binding: 0, resource: { buffer: ubo, size: 48 } }] });
+    const ubo = mkUniforms(PART_STRIDE * (dynParts.length + 1));
     // boxes stay only for the parts that have no model
     const rest = [];
     for (const p of data.parts) if (!modelOf.has(p.ref)) { const [a, b] = partRanges[p.ref]; rest.push(...partData.subarray(a * 16, b * 16)); }
     const restData = new Float32Array(rest);
-    mesh = { vbuf, ibuf, runs, dynParts, ubo, bg, uniform: new Float32Array((PART_STRIDE / 4) * (dynParts.length + 1)), restBuf: mkBuf(restData, GPUBufferUsage.VERTEX), restCount: restData.length / 16, modelOf };
+    mesh = { vao, runs, dynParts, ubo, uniform: new Float32Array((PART_STRIDE / 4) * (dynParts.length + 1)), restVao: boxVao(mkBuf(restData)), restCount: restData.length / 16, modelOf };
     state.dirty++;
   }
   // what a demo part shows: its top (cap, knob, lens) moved, tinted or lit
@@ -1394,80 +1394,56 @@ export async function mountPcbHero(root, opts = {}) {
       const from = q.d.part.kind === 'led' ? 0.12 : q.d.part.kind === 'slide' ? top * SLIDE.knobFrom : top - BUTTON_CAP.depth;
       u.set([...L.move, 0, ...L.tint, L.mix, hx, hz, from, L.lit], q.slot * n);
     }
-    device.queue.writeBuffer(mesh.ubo, 0, u);
+    writeUniforms(mesh.ubo, u);
   }
 
-  const pulseMod = mod(PULSE_WGSL);
-  const pulsePipe = device.createRenderPipeline({
-    layout: sceneLayout,
-    vertex: {
-      module: pulseMod, entryPoint: 'vs',
-      buffers: [{ arrayStride: 32, stepMode: 'instance', attributes: [
-        { shaderLocation: 0, offset: 0, format: 'float32x4' },
-        { shaderLocation: 1, offset: 16, format: 'float32x4' },
-      ] }],
-    },
-    fragment: { module: pulseMod, entryPoint: 'fs', targets: sceneTargets(true) },
-    primitive: { topology: 'triangle-list' },
-    depthStencil: depthPaint, multisample: ms,
-  });
-  const guideMod = mod(GUIDE_WGSL);
-  const guidePipe = device.createRenderPipeline({
-    layout: sceneLayout,
-    vertex: {
-      module: guideMod, entryPoint: 'vs',
-      buffers: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }],
-    },
-    fragment: { module: guideMod, entryPoint: 'fs', targets: sceneTargets(true) },
-    primitive: { topology: 'triangle-list' },
-    depthStencil: depthPaint, multisample: ms,
-  });
-  const paintMod = mod(PAINT_WGSL);
-  const paintVertex = {
-    module: paintMod, entryPoint: 'vs',
-    buffers: [{ arrayStride: PAINT_FLOATS * 4, stepMode: 'instance', attributes: [0, 1, 2, 3, 4, 5].map((i) => (
-      { shaderLocation: i, offset: i * 16, format: 'float32x4' })) }],
-  };
-  const paintPipe = device.createRenderPipeline({
-    layout: sceneLayout,
-    vertex: paintVertex,
-    fragment: { module: paintMod, entryPoint: 'fs', targets: sceneTargets(true) },
-    primitive: { topology: 'triangle-list' },
-    depthStencil: depthPaint, multisample: ms,
-  });
-  const paintHiddenPipe = device.createRenderPipeline({
-    layout: sceneLayout,
-    vertex: paintVertex,
-    fragment: { module: paintMod, entryPoint: 'fsHidden', targets: sceneTargets(true) },
-    primitive: { topology: 'triangle-list' },
-    depthStencil: { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'greater' }, multisample: ms,
-  });
-  const compMod = mod(COMPOSITE_WGSL);
-  const compPipe = device.createRenderPipeline({
-    layout: 'auto',
-    vertex: { module: compMod, entryPoint: 'vs' },
-    fragment: { module: compMod, entryPoint: 'fs', targets: [{ format: outFormat }] },
-  });
-  const compUBO = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const pulseVao = mkVao({ buf: pulseBuf, stride: 32, instanced: true, attrs: vec4s(2) });
+  const guideVao = mkVao({ buf: holeBuf, stride: 16, instanced: true, attrs: vec4s(1) });
+  const paintVao = mkVao({ buf: paintBuf, stride: PAINT_FLOATS * 4, instanced: true, attrs: vec4s(6) });
+  const noVao = gl.createVertexArray(); // the ink pass draws one triangle from its vertex ids
 
-  // --- size-dependent targets
+  // --- size-dependent targets: the scene's colour and g-buffer (half float), multisampled as
+  // far as this GPU takes them, and a texture each that they are resolved to for the ink pass
+  const RT = gl.RGBA16F;
+  const SAMPLES = Math.max(0, ...[...(gl.getInternalformatParameter(gl.RENDERBUFFER, RT, gl.SAMPLES) || [])].filter((s) => s <= 4));
   let T = null;
   function makeTargets(w, hgt) {
     T?.destroy();
-    const tex = (format, sampleCount = 1, extra = 0) => device.createTexture({
-      size: [w, hgt], format, sampleCount, usage: GPUTextureUsage.RENDER_ATTACHMENT | extra,
-    });
-    const TB = GPUTextureUsage.TEXTURE_BINDING;
-    const t = {
-      msColor: tex(RT, SAMPLES), msG: tex(RT, SAMPLES), depth: tex('depth24plus', SAMPLES),
-      color: tex(RT, 1, TB), g: tex(RT, 1, TB),
+    const made = { fb: [], rb: [], tex: [] };
+    const fb = () => { const f = gl.createFramebuffer(); made.fb.push(f); gl.bindFramebuffer(gl.FRAMEBUFFER, f); return f; };
+    const rb = (format, attachment) => {
+      const r = gl.createRenderbuffer();
+      made.rb.push(r);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, r);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, SAMPLES, format, w, hgt);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attachment, gl.RENDERBUFFER, r);
     };
-    t.compBG = device.createBindGroup({ layout: compPipe.getBindGroupLayout(0), entries: [
-      { binding: 0, resource: t.color.createView() },
-      { binding: 1, resource: t.g.createView() },
-      { binding: 2, resource: { buffer: compUBO } },
-    ] });
-    t.destroy = () => { for (const k of ['msColor', 'msG', 'depth', 'color', 'g']) t[k].destroy(); };
+    const resolved = () => {
+      const t = gl.createTexture();
+      made.tex.push(t);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, RT, w, hgt);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      const f = fb();
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      return [t, f];
+    };
+    const scene = fb();
+    rb(RT, gl.COLOR_ATTACHMENT0);
+    rb(RT, gl.COLOR_ATTACHMENT1);
+    rb(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE || gl.isContextLost();
+    const [color, colorFb] = resolved();
+    const [g, gFb] = resolved();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const t = { w, h: hgt, scene, color, colorFb, g, gFb };
+    t.destroy = () => {
+      made.fb.forEach((f) => gl.deleteFramebuffer(f));
+      made.rb.forEach((r) => gl.deleteRenderbuffer(r));
+      made.tex.forEach((x) => gl.deleteTexture(x));
+    };
+    if (!ok) { t.destroy(); throw new Error('This GPU cannot draw the scene\'s targets.'); }
     return t;
   }
 
@@ -1664,7 +1640,7 @@ export async function mountPcbHero(root, opts = {}) {
       const look = i ? [n.look[0], n.look[1] * state.deco, n.look[2], n.look[3]] : n.look;
       buf.set([n.x, n.y, n.z, n.yaw, ...look, ...haze, n.t0], i * (NODE_STRIDE / 4));
     });
-    device.queue.writeBuffer(nodeUBO, 0, buf);
+    writeUniforms(nodeUBO, buf);
     state.nodesDeco = state.deco;
   }
   const nodeToWorld = (n, x, y, z) => {
@@ -1979,7 +1955,8 @@ export async function mountPcbHero(root, opts = {}) {
       const ring = loop(q.x - hx, topY + 0.06, q.y - hz, q.w / 2 + 1.1, q.h / 2 + 1.1, rnd);
       stroke(ring, pen, { w: 0.55, flat: true, seed: 7.7 });
     }
-    device.queue.writeBuffer(paintBuf, 0, paintData, 0, paintN * PAINT_FLOATS);
+    gl.bindBuffer(gl.ARRAY_BUFFER, paintBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, paintData, 0, paintN * PAINT_FLOATS);
   }
 
   // the sign, the controls over the board's buttons and the sensor's reading follow the board
@@ -2093,12 +2070,6 @@ export async function mountPcbHero(root, opts = {}) {
       const [x, y] = project(best[best.length - 1]);
       place(clusterTag, clusterVis, x - 16, y - 24, 'left', true);
     }
-    nodeTags.forEach((tag, i) => {
-      const n = nodes[i + 1];
-      if (!n) return;
-      const [x, y] = project([n.x, n.y + state.y[TOP] + 4, n.z]);
-      place(tag, clusterVis, x, y, 'above');
-    });
   }
 
   // --- the 2D ink layer: stickers, the NervesHub cloud and a few scribbled words
@@ -2256,7 +2227,7 @@ export async function mountPcbHero(root, opts = {}) {
     sceneData[60] = reduceMotion ? 0 : 1; // Scene.motion follows the four accents
     sceneData[61] = 1 - state.deco;
     sceneData.set(clocks, 64);           // then Scene.clock
-    device.queue.writeBuffer(sceneUBO, 0, sceneData);
+    writeUniforms(sceneUBO, sceneData);
     if (mesh) {
       // in the hero the ready LED has a slow heartbeat; the demo drives the LEDs itself
       const beatLed = demoLeds.find((l) => l.name === 'ready');
@@ -2270,65 +2241,98 @@ export async function mountPcbHero(root, opts = {}) {
     // the brush line narrows a little on small heroes, where the board is small too
     const brush = cfg.brush * dpr * Math.min(1, Math.max(0.6, state.cssW / 1100));
     const nodeOutline = vis.nodes > 0.01 ? vis.nodes : 0;
-    device.queue.writeBuffer(compUBO, 0, new Float32Array([Math.max(1, Math.round(cfg.ink * dpr * 0.5)), brush, nodeOutline, Math.max(1, brush * cfg.nodeBrush)]));
 
-    const enc = device.createCommandEncoder();
-    const pass = enc.beginRenderPass({
-      colorAttachments: [
-        { view: T.msColor.createView(), resolveTarget: T.color.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'discard' },
-        { view: T.msG.createView(), resolveTarget: T.g.createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'discard' },
-      ],
-      depthStencilAttachment: { view: T.depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' },
-    });
-    pass.setBindGroup(0, sceneBG);
+    // the scene: colour and the g-buffer
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.scene);
+    gl.viewport(0, 0, T.w, T.h);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.depthFunc(gl.LESS);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+    gl.clearBufferfv(gl.DEPTH, 0, [1]);
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, sceneUBO);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, albedoTex);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, matTex);
+    const useNode = (n) => gl.bindBufferRange(gl.UNIFORM_BUFFER, 1, nodeUBO, n * NODE_STRIDE, 48);
     // hero board first so the shadow nodes behind it fail the depth test early
     for (let n = 0; n < (state.deco > 0.01 ? nodeCount : 1); n++) {
-      pass.setBindGroup(1, nodeBG, [n * NODE_STRIDE]);
-      pass.setPipeline(slabPipe);
-      pass.setVertexBuffer(0, slabBuf);
-      pass.draw(slabVerts.length / 9, N);
+      useNode(n);
+      gl.useProgram(P.slab);
+      gl.bindVertexArray(slabVao);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, slabVerts.length / 9, N);
       // the board in front shows the modelled parts once they are loaded
       const modelled = mesh && n === 0;
       if (modelled) {
-        pass.setPipeline(meshPipe);
-        pass.setVertexBuffer(0, mesh.vbuf);
-        pass.setIndexBuffer(mesh.ibuf, 'uint32');
-        pass.setBindGroup(2, mesh.bg, [0]);
-        for (const [first, count] of mesh.runs) pass.drawIndexed(count, 1, first);
+        const usePart = (slot) => gl.bindBufferRange(gl.UNIFORM_BUFFER, 2, mesh.ubo, slot * PART_STRIDE, 48);
+        gl.useProgram(P.mesh);
+        gl.bindVertexArray(mesh.vao);
+        usePart(0);
+        for (const [first, count] of mesh.runs) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
         for (const q of mesh.dynParts) {
-          pass.setBindGroup(2, mesh.bg, [q.slot * PART_STRIDE]);
-          pass.drawIndexed(q.model.count, 1, q.model.first);
+          usePart(q.slot);
+          gl.drawElements(gl.TRIANGLES, q.model.count, gl.UNSIGNED_INT, q.model.first * 4);
         }
       }
       if (!modelled || mesh.restCount) {
-        pass.setPipeline(boxPipe);
-        pass.setVertexBuffer(0, cubeBuf);
-        pass.setVertexBuffer(1, modelled ? mesh.restBuf : partBuf);
-        pass.draw(36, modelled ? mesh.restCount : partData.length / 16);
+        gl.useProgram(P.box);
+        gl.bindVertexArray(modelled ? mesh.restVao : partVao);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, modelled ? mesh.restCount : partData.length / 16);
       }
     }
-    pass.setBindGroup(1, nodeBG, [0]);
-    pass.setPipeline(pulsePipe);
-    pass.setVertexBuffer(0, pulseBuf);
-    pass.draw(6, pulseData.length / 8);
-    pass.setPipeline(guidePipe);
-    pass.setVertexBuffer(0, holeBuf);
-    pass.draw(6, holeData.length / 4);
+    // what is painted on top blends into the colour and leaves the g-buffer and the depth alone
+    useNode(0);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.depthFunc(gl.LEQUAL);
+    gl.useProgram(P.pulse);
+    gl.bindVertexArray(pulseVao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, pulseData.length / 8);
+    gl.useProgram(P.guide);
+    gl.bindVertexArray(guideVao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, holeData.length / 4);
     if (paintN) {
-      pass.setVertexBuffer(0, paintBuf);
-      pass.setPipeline(paintHiddenPipe);
-      pass.draw(6, paintN);
-      pass.setPipeline(paintPipe);
-      pass.draw(6, paintN);
+      gl.bindVertexArray(paintVao);
+      gl.depthFunc(gl.GREATER);
+      gl.useProgram(P.paintHidden);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, paintN);
+      gl.depthFunc(gl.LEQUAL);
+      gl.useProgram(P.paint);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, paintN);
     }
-    pass.end();
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
 
-    const cp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }] });
-    cp.setPipeline(compPipe);
-    cp.setBindGroup(0, T.compBG);
-    cp.draw(3);
-    cp.end();
-    device.queue.submit([enc.finish()]);
+    // resolve the samples, one attachment at a time
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.scene);
+    [[gl.COLOR_ATTACHMENT0, T.colorFb], [gl.COLOR_ATTACHMENT1, T.gFb]].forEach(([from, to]) => {
+      gl.readBuffer(from);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to);
+      gl.blitFramebuffer(0, 0, T.w, T.h, 0, 0, T.w, T.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    });
+    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.DEPTH_ATTACHMENT]);
+
+    // the ink pass, onto the canvas
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, T.w, T.h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(P.comp);
+    gl.uniform4f(compP, Math.max(1, Math.round(cfg.ink * dpr * 0.5)), brush, nodeOutline, Math.max(1, brush * cfg.nodeBrush));
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, T.color);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, T.g);
+    gl.bindVertexArray(noVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
 
     layoutLabels(focus);
     layoutTags(focus, k);
@@ -2442,9 +2446,11 @@ export async function mountPcbHero(root, opts = {}) {
     loadMesh(opts.partsUrl || new URL('./parts.bin', import.meta.url)).catch((e) => console.warn('[pcb-hero] part models not loaded, keeping the boxes:', e.message));
   }
 
-  device.lost.then((info) => { running = false; if (info.reason !== 'destroyed') fail('GPU device lost.'); });
+  // a lost context (the GPU reset, or the browser took it back) leaves the still, as below
+  let destroyed = false;
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); running = false; if (!destroyed) fail('The WebGL context was lost.'); });
 
-  // without WebGPU the layers show as a list; the sign still starts the demo (api.fallback)
+  // without WebGL2 the layers show as a list; the sign still starts the demo (api.fallback)
   function fail(msg) {
     root.classList.add('is-fallback');
     root.dataset.reason = msg;
@@ -2454,29 +2460,7 @@ export async function mountPcbHero(root, opts = {}) {
     return api;
   }
 
-  api.destroy = () => { running = false; ro.disconnect(); T?.destroy(); device.destroy(); };
+  api.destroy = () => { destroyed = true; running = false; ro.disconnect(); T?.destroy(); gl.getExtension('WEBGL_lose_context')?.loseContext(); };
   api.setFocus = (i) => { state.labelFocus = i; };
   return api;
-}
-
-function generateMips(device, texture, format, layers, levels, sampler) {
-  const module = device.createShaderModule({ code: MIP_WGSL });
-  const pipe = device.createRenderPipeline({
-    layout: 'auto',
-    vertex: { module, entryPoint: 'vs' },
-    fragment: { module, entryPoint: 'fs', targets: [{ format }] },
-  });
-  const enc = device.createCommandEncoder();
-  for (let layer = 0; layer < layers; layer++)
-    for (let lvl = 1; lvl < levels; lvl++) {
-      const src = texture.createView({ dimension: '2d', baseMipLevel: lvl - 1, mipLevelCount: 1, baseArrayLayer: layer, arrayLayerCount: 1 });
-      const dst = texture.createView({ dimension: '2d', baseMipLevel: lvl, mipLevelCount: 1, baseArrayLayer: layer, arrayLayerCount: 1 });
-      const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: src }, { binding: 1, resource: sampler }] });
-      const p = enc.beginRenderPass({ colorAttachments: [{ view: dst, loadOp: 'clear', storeOp: 'store' }] });
-      p.setPipeline(pipe);
-      p.setBindGroup(0, bg);
-      p.draw(3);
-      p.end();
-    }
-  device.queue.submit([enc.finish()]);
 }
