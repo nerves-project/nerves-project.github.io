@@ -720,6 +720,17 @@
 }
 
 // About the author
+// The note at the top of a guest post: small, italic, set apart from the post by a rule
+.post-guest-note {
+  margin-bottom: 36px;
+  padding: 2px 0 2px 18px;
+  border-left: 3px solid var(--rule-2);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 24px;
+  color: var(--pencil-2);
+}
+
 .post-author {
   display: flex;
   align-items: flex-start;

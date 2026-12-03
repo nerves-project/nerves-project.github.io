@@ -11,6 +11,7 @@ description: >-
 # A key in data/authors.yaml. The byline, avatar and "About the author" card come from there.
 author: nerves-team
 role: Template example
+# guest: true  # for a guest post: adds the guest post note at the top
 ---
 
 This is a template example, not a real post. It shows how each part of a post looks on the

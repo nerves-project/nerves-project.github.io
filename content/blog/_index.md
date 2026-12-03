@@ -31,6 +31,8 @@ description: >-
 #                 role and "About the author" card come from there; add new authors to that
 #                 file, with their photo in static/img/authors/.
 #   role:         Optional. Overrides the author's role under the byline, e.g. "Guest writer".
+#   guest:        true for a guest post: a short note at the top says the Nerves Project reviewed
+#                 and helped edit it (the text is guest_note in data/blog.yaml).
 #
 # A one-off guest writer can skip data/authors.yaml: set `author:` to their name and add any of
 #   author_initials: The letters in the avatar. Defaults to the initials of `author`.
