@@ -15,15 +15,6 @@
   &__left { display: flex; align-items: center; gap: 40px; min-width: 0; }
   &__logo { display: block; flex-shrink: 0; line-height: 0; img { width: 140px; height: 30px; } }
   &__right { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
-  &__github {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--pencil-2);
-    font: 600 15px/18px var(--sans);
-    &:hover { color: var(--ink); text-decoration: none; }
-  }
-  &__divider { width: 1px; height: 20px; background: #d8d0bf; }
   &__burger {
     display: none;
     place-items: center;
@@ -63,16 +54,22 @@
   }
 }
 
-@include below(1360px) {
+// The bar is the logo and the pages; they close up as the window narrows, so the menu stays in
+// one row down to about half a desktop's width.
+@include below(1160px) {
   .nav { gap: 18px; }
   .nav__link { font-size: 15px; }
   .site-header__left { gap: 28px; }
 }
 
-@include below(1240px) {
+@include below(1040px) {
+  .nav { gap: 14px; }
+  .nav__link { font-size: 14px; }
+  .site-header__left { gap: 20px; }
+}
+
+@include below($compact) {
   .site-header__burger { display: grid; }
-  .site-header__github,
-  .site-header__divider { display: none; }
   .site-header .nav {
     display: none;
     position: absolute;
@@ -96,22 +93,16 @@
     &:hover { background: var(--sheet); }
     &.is-active { text-decoration: none; background: var(--sky-tint); }
   }
-  .site-header .nav__github { display: inline-flex; }
   .site-header.is-open {
     .nav { display: flex; }
     .icon-open { display: none; }
     .icon-close { display: block; }
   }
 }
-.nav__github,
-.nav__cta { display: none; }
-
 @include below($mobile) {
   .site-header__bar { height: 68px; }
   .site-header__logo img { width: 116px; height: 25px; }
   .site-header .nav { top: 62px; }
-  .site-header__cta { display: none; }
-  .site-header .nav__cta { display: inline-flex; margin: 8px 4px 4px; }
 }
 
 // ---------------------------------------------------------------- footer

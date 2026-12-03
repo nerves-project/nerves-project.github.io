@@ -2,6 +2,9 @@
 $wide: 1200px;
 $tablet: 1024px;
 $mobile: 720px;
+// Below this a page is one column: the menu folds into its button and a page header's
+// right-hand item (an illustration, a card, a button) drops under the copy.
+$compact: 900px;
 
 @mixin below($bp) {
   @media (max-width: ($bp - 0.02px)) { @content; }
