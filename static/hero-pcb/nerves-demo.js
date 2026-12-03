@@ -104,9 +104,11 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
   const strip = h('div', 'nerves-demo__strip');
   strip.hidden = true;
   // the firmware card: under the storage chip on the board, or in the panel without one
-  const store = hero.storageEl || h('div', 'nerves-demo__storage');
+  // (without WebGPU the board's controls are hidden, its card with them)
+  const onBoard = !hero.fallback && hero.storageEl;
+  const store = onBoard || h('div', 'nerves-demo__storage');
   panel.append(bar, loader, screen, off, strip, hints, foot);
-  if (!hero.storageEl) panel.insertBefore(store, hints);
+  if (!onBoard) panel.insertBefore(store, hints);
   host.append(panel);
 
   // powered: the switch is on. running: the machine runs (it is past its download).
