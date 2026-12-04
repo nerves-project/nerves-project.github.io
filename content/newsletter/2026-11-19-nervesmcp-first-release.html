@@ -1,0 +1,183 @@
+---
+title: "NervesMCP first release"
+date: 2026-11-19
+aliases:
+  - 119
+description: "Hardware in the loop"
+---
+
+<h2>Nerves MCP</h2>
+<p>I've had this library <a href="https://hex.pm/packages/nerves_mcp">nerves_mcp</a> as a github repo I clone and use for a while. It provides a mix task you can use to connect to a device and then offer an agent an MCP server so it can poke around a device and get into trouble. Mostly it runs snippets and I really like the tool for waiting until the device is rebooted and <em>ideally</em> on the right firmware UUID. It really gets me out of the way for iterating on some tedious stuff.</p>
+<p><code>mixnerves_mcp/dev/ttyUSB0</code></p>
+<p><code>OR</code></p>
+<p><code>mixnerves_mcpnerves.local</code></p>
+<p>As part of moving it into the Nerves project itself I tidied up a bunch of stuff and then Frank found more things to tidy up. Primarily I made it usable as a library so you can slap it into whatever automation approach you have. And we have a pending PR for getting it into <a href="https://github.com/nerves-project/nerves_desktop">Nerves Desktop</a>. This way you will can have an MCP instance for every device you want one for.</p>
+<p>A neat feature is that it will proxy the serial. So even if you connect the MCP you can still use that serial console by hand or watch what is being done over it. Elixir exposes it to you.</p>
+<p>I've used the serial console for non-Nerves devices (I was migrating them to Nerves, in my defense) and for uboot. The MCP will crudely try to understand if it is dealing with an Elixir shell by throwing some Elixir at it. And if not it will fall back to something more generic.</p>
+<div class="columns newsletter-columns">
+  <div class="column">
+    <h3>Donkey Car + BEAM Bots + Nerves</h3>
+    <p>It go vroom!</p>
+    <p>This little video is the physical setup of a <a href="https://docs.donkeycar.com/">Donkey Car</a>. An open source self driving car platform built in Python. Oredev had some of these around and didn't know what to do with them. I got to bring them home and have revived one so far and will do the rest as time allows.</p>
+    <p>This video is BLE via <a href="https://github.com/blue-heron/blue_heron">Blue Heron</a> on an RPi 3. Running Nerves of course with <a href="https://beambots.dev/">BEAM Bots</a> slapped on top.</p>
+    <p>I think I ran it into something too hard and the camera died. But I did have that working on the BB live dashboard along with driving over the web, through Membrane. I added BLE to be able to change the wifi it connects to and to get some more immediate driving.</p>
+  </div>
+  <div class="column">
+    <figure class="newsletter-video"><a href="https://www.youtube.com/watch?v=NFs-OL8C2E4" title="Donkey Bot go, go, go"><img src="https://i1.createsend1.com/ei/t/CF/F45/273/214601/csimport/nfs-ol8c2e4_0.jpg" alt="Donkey Bot go, go, go" loading="lazy"></a></figure>
+    <p>The car parts are ripped from RC cars so this was it going with the safety of max 30% throttle on.</p>
+    <p>BEAM Bots and some agent help made it very easy to get going with this. The motor board was already supported in the framework.</p>
+    <p>And Nerves of course just does its job.</p>
+    <p>Have a cool project you want to show.<br><a href="https://discord.com/invite/7TqSpepHw7">Join the Discord</a></p>
+  </div>
+</div>
+<div class="columns newsletter-columns">
+  <div class="column">
+    <h3>Texting with Nerves?</h3>
+    <p>M1dnight on the Discord is going wild with things recently. This is him <a href="https://bsky.app/profile/genserver.be/post/3n2ivcz4woc27">texting from a phone running Nerves</a>.</p>
+    <p>Presumably from <a href="https://bsky.app/profile/genserver.be/post/3n26mbht4js2a">this Galaxy S20</a> he put Nerves on.</p>
+    <p>Or <a href="https://bsky.app/profile/genserver.be/post/3mzsjmcasmc2p">this tablet</a>. Or <a href="https://bsky.app/profile/genserver.be/post/3mxuhjbb5ok2r">this thing</a>.</p>
+    <p>And whatever the <a href="https://bsky.app/profile/genserver.be/post/3mxrl4le6z222">hell this thing is</a>.</p>
+    <p>Follow him on Bsky and see if it continues.</p>
+    <figure><img src="https://i1.createsend1.com/ei/t/CF/F45/273/214601/csfinal/Screenshot_20261119_111319-990000079e028a3c.png" alt="Samsung Galaxy S20 showing the Nerves prompt" width="260" loading="lazy"></figure>
+  </div>
+  <div class="column">
+    <figure><img src="https://i2.createsend1.com/ei/t/CF/F45/273/214601/csfinal/bafkreifkpscc4k6galu6sengjlk3jcaj7rue3bybkuvp6x36t-990000079e028a3c.jpg" alt="SMS message saying &quot;Hello, this is Nerves. Do you have a minute to talk about our lords and saviors Joe Armstrong, Jose valim, and Frank Hunleth?&quot;" width="260" loading="lazy"></figure>
+    <figure><img src="https://i3.createsend1.com/ei/t/CF/F45/273/214601/csfinal/bafkreiehbn6axeaqyhatsbdm53wcl4ui5ugi4nuhxdo2rqjtg-990000079e028a3c.jpg" alt="Samsung Galaxy S20 showing the Nerves prompt" width="260" loading="lazy"></figure>
+  </div>
+</div>
+<h2>ElixirConf in Japan?</h2>
+<p>Some folks are looking at doing ElixirConf in Japan. That seems fairly phenomenal as an idea. Weigh in on <a href="https://docs.google.com/forms/d/e/1FAIpQLSe1pde7udORwp6Z9BhpLPbj98TizxA1XN8zxkuxfiv_JBEYvA/viewform">their survey</a> to improve the odds of cool stuff happening. We already have a dedicated Nerves JP community. I'd personally love to go.</p>
+<h2>Software updates</h2>
+<p>NervesHub has had a batch of vulnerabilities reported. It has also released a bunch of (unrelated) features and improvements. The changelogs are way too big to share here. Read them if you use it. Lots of good and useful stuff. Including more and more mobile-friendly UI. If you are hosting your own. Update. The CVEs patched and you need to update. <a href="https://github.com/nerves-hub/nerves_hub_web/releases/tag/v2.5.4">nerves_hub_web, v2.5.4</a> <a href="https://github.com/nerves-hub/nerves_hub_web/releases/tag/v2.5.3">nerves_hub_web, v2.5.3</a> <a href="https://github.com/nerves-hub/nerves_hub_web/releases/tag/v2.5.2">nerves_hub_web, v2.5.2</a> <a href="https://github.com/nerves-hub/nerves_hub_web/releases/tag/v2.5.1">nerves_hub_web, v2.5.1</a></p>
+<p>The security advisories:</p>
+<ul>
+  <li>High: <a href="https://github.com/nerves-hub/nerves_hub_web/security/advisories/GHSA-8j48-4mg5-7v6v">GHSA-8j48-4mg5-7v6v</a>, CVE-2026-125275. A device certificate whose CA isn’t registered in NervesHub kept its TLS handshake running forever, querying the database thousands of times a second, long after the device had disconnected. Affects 1.0.0 to 2.5.3.</li>
+  <li>Critical: <a href="https://github.com/nerves-hub/nerves_hub_web/security/advisories/GHSA-9vr9-463q-46qp">GHSA-9vr9-463q-46qp</a>, CVE-2026-119446. CLI sign-in links gave an API token to whoever sent them. Affects 2.5.0 to 2.5.2.</li>
+  <li>High: <a href="https://github.com/nerves-hub/nerves_hub_web/security/advisories/GHSA-r92p-gg92-gmwm">GHSA-r92p-gg92-gmwm</a>, CVE-2026-120999. Google sign-in, and the link in a confirmation email, signed people in to an account someone else had registered with their address. Affects 2.3.0 to 2.5.2.</li>
+  <li>High: <a href="https://github.com/nerves-hub/nerves_hub_web/security/advisories/GHSA-rpp7-x9hm-jrmr">GHSA-rpp7-x9hm-jrmr</a>, CVE-2026-120730. A user who could manage devices in any org, and anyone with an account can create one, could write into another org through IDs in API requests and web UI forms. Affects 1.0.0 to 2.5.2.</li>
+  <li>High: <a href="https://github.com/nerves-hub/nerves_hub_web/security/advisories/GHSA-2j7r-q3vm-8j34">GHSA-2j7r-q3vm-8j34</a>, CVE-2026-120295. The devices page’s bulk move let a user move devices into an org where they had only the view role. Affects 1.0.0 to 2.5.2.</li>
+  <li>Medium: <a href="https://github.com/nerves-hub/nerves_hub_web/security/advisories/GHSA-gxj7-m8x6-r644">GHSA-gxj7-m8x6-r644</a>, CVE-2026-120286. Members with the view role could upload or delete device certificates, change a device’s tags and location, add devices to a deployment group or take them off one, and start or delete firmware delta builds. Affects 1.0.0 to 2.5.2.</li>
+  <li>Low: <a href="https://github.com/nerves-hub/nerves_hub_web/security/advisories/GHSA-c7jf-qcx9-xxf8">GHSA-c7jf-qcx9-xxf8</a>, CVE-2026-120997. Removing a member, or lowering their role, didn’t affect the pages, consoles, local shells and device event streams they already had open. Affects 2.0.0 to 2.5.2.</li>
+  <li><a href="https://osv.dev/vulnerability/EEF-CVE-2026-117645">EEF-CVE-2026-117645</a>: phoenix_html updated to 4.4.0. Not reachable in NervesHub.</li>
+  <li><a href="https://osv.dev/vulnerability/EEF-CVE-2026-117666">EEF-CVE-2026-117666</a>: ssl_verify_fun updated to 1.1.9. Not reachable in NervesHub.</li>
+  <li><a href="https://osv.dev/vulnerability/EEF-CVE-2026-118391">EEF-CVE-2026-118391</a>: ecto updated to 3.14.3. NervesHub doesn’t build the queries it affects.</li>
+</ul>
+<p>Link has also seen some updates.</p>
+<h4><a href="https://github.com/nerves-hub/nerves_hub_link/releases/tag/v2.14.0">nerves_hub_link, v2.14.0</a></h4>
+<ul>
+  <li>The socket’s websocket upgrade now sends NHL/&lt;version&gt; as its User-Agent, as firmware downloads already did, so a NervesHub that reads it can record which version of NervesHubLink each device runs. A User-Agent already set in the socket headers is left alone. (#512)</li>
+  <li>Bumped slipstream to 1.3.0, nimble_options to 1.2.0, and mint_web_socket to 1.0.6.</li>
+  <li>Public keys NervesHub sends for firmware or archive verification are now ignored unless the device asked for them when it connected, rather than replacing the keys configured on the device. (#510)</li>
+</ul>
+<h4><a href="https://github.com/nerves-hub/nerves_hub_link/releases/tag/v2.13.1">nerves_hub_link, v2.13.1</a></h4>
+<ul>
+  <li>Reconnects now refresh the shared-secret signature for any configurator, not just NervesHubLink.Configurator.SharedSecret. Custom configurators reused their first signature and were refused once it expired. (#505)</li>
+</ul>
+<h4><a href="https://github.com/nerves-hub/nerves_hub_link/releases/tag/v2.13.0">nerves_hub_link, v2.13.0</a></h4>
+<ul>
+  <li>Firmware and archives that can’t be signature verified are now refused instead of applied unverified. A device with no fwup_public_keys that gets none from NervesHub will stop taking updates until keys are configured. (#464)</li>
+  <li>Minimum Elixir version is now 1.15. (#432)</li>
+  <li>Downloader no longer logs signed firmware URLs or SSL/proxy options. (#462)</li>
+  <li>Minimum mint is now 1.9.0, which fixes GHSA-g586-ccqf-7x4r, GHSA-2p26-p43x-fhp8, GHSA-mjqx-c6f6-7rc2 and GHSA-2pg6-44cx-c49v.</li>
+  <li>Device-managed updates: check_for_update/1, start_update/1, update_mode/1 and set_update_mode/2 let a device decide when to take firmware. (#473)</li>
+  <li>PartsUpdater: downloads and verifies firmware part by part, resumes from the last good part, and can fetch parts concurrently. (#462)</li>
+  <li>Extensions: Error Reports (#474), Logging and batched Logging (#303, #470), and Network Identity (#460). Extension versions are now negotiated with the server. (#468)</li>
+  <li>Optional Msgpack serializer for smaller socket messages. (#443)</li>
+  <li>NervesHubLink.Supervisor for running NervesHubLink in your own supervision tree (config :nerves_hub_link, start: :manual). (#467)</li>
+  <li>Optional updater callbacks: handle_message/2 (#462), and handle_progress/3 (#500) so an updater can change the progress it reports.</li>
+  <li>SharedSecret auth recovers from a wrong device clock using the server’s Date header.</li>
+  <li>Nerves.Runtime.firmware_slots/0 support. (#442)</li>
+  <li>Resumed downloads interrupted a second time no longer corrupt the firmware. (#462)</li>
+  <li>CachingUpdater now honours its documented cache_dir (#452) and clears a stale cache on a rejected range request (#461).</li>
+  <li>Several socket crashes on unexpected replies or a busy connection. (#453)</li>
+</ul>
+<p>Systems updated. All of the systems below:</p>
+<ul>
+  <li>Use Nerves 2 to create official system artifacts. Generated artifacts work on both Nerves 1 and Nerves 2 like in the previous release.</li>
+  <li>Publish SHA256 checksums (checksum.exs) to Hex.pm</li>
+</ul>
+<p>Kiosk systems</p>
+<p><a href="https://github.com/nerves-web-kiosk/kiosk_system_qemu_aarch64/releases/tag/v0.3.2">kiosk_system_qemu_aarch64, v0.3.2</a> <a href="https://github.com/nerves-web-kiosk/kiosk_system_rpi5/releases/tag/v2.2.2">kiosk_system_rpi5, v2.2.2</a> + Fix the ramoops/pstore overlay so it works again<a href="https://github.com/nerves-web-kiosk/kiosk_system_rpi4/releases/tag/v2.2.2">kiosk_system_rpi4, v2.2.2</a></p>
+<ul>
+  <li>Remove hardcoded BR2_CCACHE since it’s build-time configurable now</li>
+</ul>
+<p>Pi systems<a href="https://github.com/nerves-project/nerves_system_rpi5/releases/tag/v2.2.2">nerves_system_rpi5, v2.2.2</a> + Fix the ramoops/pstore overlay so it works again<a href="https://github.com/nerves-project/nerves_system_rpi4/releases/tag/v2.2.2">nerves_system_rpi4, v2.2.2</a> <a href="https://github.com/nerves-project/nerves_system_rpi3a/releases/tag/v2.2.2">nerves_system_rpi3a, v2.2.2</a> <a href="https://github.com/nerves-project/nerves_system_rpi3/releases/tag/v2.2.2">nerves_system_rpi3, v2.2.2</a> <a href="https://github.com/nerves-project/nerves_system_rpi2/releases/tag/v2.2.2">nerves_system_rpi2, v2.2.2</a> <a href="https://github.com/nerves-project/nerves_system_rpi0_2/releases/tag/v2.2.2">nerves_system_rpi0_2, v2.2.2</a> <a href="https://github.com/nerves-project/nerves_system_rpi0/releases/tag/v2.2.2">nerves_system_rpi0, v2.2.2</a> <a href="https://github.com/nerves-project/nerves_system_rpi/releases/tag/v2.2.2">nerves_system_rpi, v2.2.2</a></p>
+<ul>
+  <li>Linux 6.18.50</li>
+</ul>
+<p>Other systems</p>
+<p><a href="https://github.com/nerves-project/nerves_system_qemu_aarch64/releases/tag/v0.5.2">nerves_system_qemu_aarch64, v0.5.2</a> <a href="https://github.com/nerves-project/nerves_system_mangopi_mq_pro/releases/tag/v0.18.2">nerves_system_mangopi_mq_pro, v0.18.2</a> <a href="https://github.com/nerves-project/nerves_system_vultr/releases/tag/v0.32.2">nerves_system_vultr, v0.32.2</a> <a href="https://github.com/nerves-project/nerves_system_x86_64/releases/tag/v1.35.2">nerves_system_x86_64, v1.35.2</a> <a href="https://github.com/nerves-project/nerves_system_bbb/releases/tag/v2.31.2">nerves_system_bbb, v2.31.2</a><br><a href="https://github.com/nerves-project/nerves_system_trellis/releases/tag/v0.6.2">nerves_system_trellis, v0.6.2</a> <a href="https://github.com/nerves-project/nerves/releases/tag/v2.0.0-pre.9">nerves, v2.0.0-pre.9</a></p>
+<ul>
+  <li>
+    Changes
+    <ul>
+      <li>Add mix nerves.artifact.clean --images to destroy the container. The normal clean calls into the container to clean the build which is useful for most development. If you want to be sure, though, like on CI, this erases the container without erasing downloaded assets. mix nerves.artifact.purge erases everything which can be too much.</li>
+      <li>Include the entrypoint in the container hash which is used to detect when the container needs to be rebuilt. This fixes an issue on CI where old containers were being used with the pre.8 update that added ccache.</li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/nerves-project/nerves/releases/tag/v2.0.0-pre.7">nerves, v2.0.0-pre.7</a></h4>
+<ul>
+  <li>
+    Changes
+    <ul>
+      <li>Fix vm.args.eex check for Erlang and Gleam projects</li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/nerves-project/nerves/releases/tag/v2.0.0-pre.6">nerves, v2.0.0-pre.6</a></h4>
+<ul>
+  <li>
+    Changes
+    <ul>
+      <li>Add optional SHA256 checksum verification for package artifacts. This is a similar mechanism to elixir_make that generates a checksum.exs file that’s published to Hex.pm.</li>
+      <li>Add optional OpenSSL public-key signature verification for package artifacts. This is currently experimental. It handles use cases where artifact archives aren’t all available at the time the package is published (E.g., toolchains on new host platforms) and cases where Hex.pm isn’t used.</li>
+      <li>Support the Nerves v1 build_runner_opts parameter when building systems</li>
+      <li>Improve artifact workspace setup, retries, and source synchronization</li>
+      <li>Fix build-plan creation for dependencies declared with app: false</li>
+      <li>Update the system documentation for Nerves 2 and artifact verification</li>
+    </ul>
+  </li>
+</ul>
+<p><a href="https://github.com/nerves-project/nerves_bootstrap/commit/2f20dc73ae9a2a1c92e20e09454658ad77e4727e">nerves_bootstrap, v1.17.4</a> <a href="https://github.com/nerves-networking/qmi/releases/tag/v0.10.4">qmi, v0.10.4</a></p>
+<ul>
+  <li>Add QMI.WirelessDataAdmin for getting and setting modem data formats</li>
+  <li>Add UIM card status and session provisioning support</li>
+  <li>Extend WDS current settings with IPv4/IPv6 addresses, gateways, DNS servers, and domain information</li>
+  <li>Add WDS profile listing, reading, and creation, including profile names and roaming restrictions</li>
+  <li>Extend profile settings modification with APN, authentication, and PDP type options</li>
+  <li>Add support for getting the default 3GPP profile and LTE attach PDN list</li>
+  <li>Add a :timeout option to QMI.call/3 and QMI.WirelessData.start_network_interface/2</li>
+  <li>Return call end reasons when starting a network interface fails and improve failure logging</li>
+  <li>Fix crashes when parsing unknown call end reason types</li>
+  <li>Skip raw IP configuration when the interface’s qmi/raw_ip sysfs file is absent</li>
+</ul>
+<p><a href="https://github.com/nerves-project/nerves_motd/commit/f8870ec1bbf9284be62199b547d83a8d2e2ac504">nerves_motd, v0.1.18</a></p>
+<h2>Community projects</h2>
+<h4><a href="https://github.com/beam-bots/bb_liveview/releases/tag/v0.4.0">bb_liveview, v0.4.0</a></h4>
+<ul>
+  <li>Discover and preview robot cameras on the dashboard (#197) by James Harton</li>
+  <li>drop the joint control’s catches for late and missing actuators (#173) by James Harton</li>
+  <li>keep parameter rows’ inputs with their own parameter across tabs (#165) by James Harton</li>
+</ul>
+<p><a href="https://github.com/beam-bots/bb_kino/releases/tag/v0.5.0">bb_kino, v0.5.0</a> - Discover and preview robot cameras in Livebook (#186) by James Harton <a href="https://github.com/atomvm/atomvm_packbeam/releases/tag/0.8.3">atomvm_packbeam, 0.8.3</a> - This release introduces support for native records. <a href="https://github.com/evercam/ex_nvr/releases/tag/v0.29.0">ExNVR, v0.29.0</a></p>
+<ul>
+  <li>Add PTZ controllers</li>
+  <li>Store run_id as metadata in mp4 files</li>
+  <li>Rebuild run and recordings from mp4 files</li>
+  <li>Download recordings from Milesight camera</li>
+  <li>Backfilling recordings from camera’s internal storage</li>
+  <li>Recover recordings from camera’s internal storage</li>
+  <li>Add ability to export footage to S3</li>
+  <li>Auto configure Milesight camera</li>
+  <li>Fix permissions and access control</li>
+  <li>Re-enable squashfs compression</li>
+</ul>
+<div class="columns newsletter-columns">
+  <div class="column is-two-thirds">
+    <figure><a href="https://oswag.org/"><img src="https://i4.createsend1.com/ei/t/CF/F45/273/214601/csfinal/hero-mockup-1-crop-990000000005143c.JPG" alt="Nerves and Elixir shirt on a table" width="400" loading="lazy"></a></figure>
+  </div>
+  <div class="column is-one-third">
+    <p><small>You can buy an official Nerves shirt from <a href="https://oswag.org/">oswag</a>. Fair trade, organic and high-quality. Family-scale business.</small></p>
+  </div>
+</div>

@@ -1,0 +1,443 @@
+---
+title: "Goatmire Elixir & NervesConf EU - Very Soon"
+date: 2026-09-17
+aliases:
+  - 118
+description: "fun stuff afoot"
+---
+
+<h2>Nerves 2.0 at Goatmire Elixir</h2>
+<p>You'll see a lot about Nerves 2 support below. Frank will be <a href="https://goatmire.com/talk/nerves-2-0">giving a talk</a> at Goatmire Elixir about this.</p>
+<p>And as you probably know by now, a ton of workshops with hardware, firmware and silliness. Don't miss out :)</p>
+<p>There'll even be a bit of AtomVM in there. Just a lil'</p>
+<p>Two weeks. It is <a href="https://goatmire.com/">IMMINENT</a>!</p>
+<h2>Software updates</h2>
+<h4><a href="https://github.com/fwup-home/fwup/releases/tag/v1.17.1">fwup, v1.17.1</a></h4>
+<p>This release only fixes a macOS issue when using fwup in a sandbox and adds RPM packages to the release artifacts. There’s no need to update unless these affect you.</p>
+<ul>
+  <li>
+    Changes
+    <ul>
+      <li>Fix crash when running inside a sandboxed macOS environment due to code that expected the DiskArbitration API to always be available. Thanks to @daeho-ro.</li>
+      <li>Add RPM packages back to the release artifacts</li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/fwup-home/fwup/releases/tag/v1.17.0">fwup, v1.17.0</a></h4>
+<ul>
+  <li>
+    <p>Changes</p>
+    <ul>
+      <li>Increase default block cache size to 32 MB to avoid cache thrashing when using deltas. This should be safe, but can be adjusted down to the old 8 MB default by adding block-cache-size-mb = 8 to your fwup.conf file.</li>
+      <li>Add ubi_volume_write for atomically updating Linux UBI volumes. This action requires --unsafe. Thanks to @Hermanverschooten</li>
+      <li>Support delta updates with source partitions up to 2 TB</li>
+    </ul>
+  </li>
+  <li>
+    <p>Bug fixes</p>
+    <ul>
+      <li>Correct formatting of several error messages, including messages containing large offsets and sizes.</li>
+    </ul>
+  </li>
+  <li>
+    <p>Packaging</p>
+    <ul>
+      <li>Publish a prebuilt Debian package for ARM64</li>
+      <li>Prebuilt Windows executable now includes version and architecture in its filename</li>
+      <li>Make Debian packages and source archives reproducible</li>
+      <li>Update static builds to libarchive 3.8.9 and libconfuse 3.4</li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/nerves-project/nerves_system_br/releases/tag/v1.34.5">nerves_system_br, v1.34.5</a></h4>
+<p>This is a security and bug fix release.</p>
+<ul>
+  <li>
+    Package updates
+    <ul>
+      <li><a href="https://lore.kernel.org/buildroot/buildroot-2026.05.3-announce-1789069201@buildroot.org/T/">Buildroot 2026.05.3</a></li>
+      <li><a href="https://github.com/fwup-home/fwup/releases/tag/v1.17.0">fwup 1.17.0</a></li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/nerves-project/nerves_system_br/releases/tag/v1.34.4">nerves_system_br, v1.34.4</a></h4>
+<p>This is a security fix release.</p>
+<ul>
+  <li>
+    <p>Changes</p>
+    <ul>
+      <li>Erlang updated from 29.0.5 to 29.0.6</li>
+      <li>Support unpacking Buildroot outside of the source tree to keep the source tree clean. Set $NERVES_BR_DIR on call to create-build.sh</li>
+    </ul>
+  </li>
+  <li>
+    <p>Package updates</p>
+    <ul>
+      <li><a href="https://erlang.org/download/OTP-29.0.6.README.md">Erlang/OTP 29.0.6</a></li>
+    </ul>
+  </li>
+</ul>
+<p>Systems with nerves_system_br v1.34.4</p>
+<p>All systems</p>
+<ul>
+  <li>Allow Nerves 2 prereleases to be used</li>
+</ul>
+<p><a href="https://github.com/nerves-project/nerves_system_qemu_aarch64/releases/tag/v0.4.2">nerves_system_qemu_aarch64, v0.4.2</a><a href="https://github.com/nerves-project/nerves_system_mangopi_mq_pro/releases/tag/v0.17.2">nerves_system_mangopi_mq_pro, v0.17.2</a><a href="https://github.com/nerves-project/nerves_system_vultr/releases/tag/v0.31.2">nerves_system_vultr, v0.31.2</a><a href="https://github.com/nerves-project/nerves_system_x86_64/releases/tag/v1.34.2">nerves_system_x86_64, v1.34.2</a><a href="https://github.com/nerves-project/nerves_system_bbb/releases/tag/v2.30.2">nerves_system_bbb, v2.30.2</a><a href="https://github.com/nerves-project/nerves_system_rpi5/releases/tag/v2.1.2">nerves_system_rpi5, v2.1.2</a><a href="https://github.com/nerves-project/nerves_system_rpi4/releases/tag/v2.1.2">nerves_system_rpi4, v2.1.2</a><a href="https://github.com/nerves-project/nerves_system_rpi3a/releases/tag/v2.1.2">nerves_system_rpi3a, v2.1.2</a><a href="https://github.com/nerves-project/nerves_system_rpi3/releases/tag/v2.1.2">nerves_system_rpi3, v2.1.2</a><a href="https://github.com/nerves-project/nerves_system_rpi2/releases/tag/v2.1.2">nerves_system_rpi2, v2.1.2</a><a href="https://github.com/nerves-project/nerves_system_rpi/releases/tag/v2.1.2">nerves_system_rpi, v2.1.2</a><a href="https://github.com/nerves-project/nerves_system_rpi0_2/releases/tag/v2.1.2">nerves_system_rpi0_2, v2.1.2</a><a href="https://github.com/nerves-project/nerves_system_rpi0/releases/tag/v2.1.2">nerves_system_rpi0, v2.1.2</a> <a href="https://github.com/nerves-project/nerves_system_trellis/releases/tag/v0.5.0">nerves_system_trellis, v0.5.0</a></p>
+<p>IMPORTANT: This is a non-backwards compatible release. You will have to reflash your NSK or Goatmire badge.</p>
+<ul>
+  <li>Change U-Boot failure recovery to use U-Boot’s upgrade_available feature. This fixes an issue preventing first-boot rollback.</li>
+  <li>Use FIT images rather than read kernels from the rootfs. This adds flexibility to kernel/dts configurations and possible future initrd use.</li>
+  <li>Allow booting from EROFS root filesystems. This will be supported with Nerves 2.</li>
+  <li>Trim U-Boot wait time to 0 seconds. It’s still possible to break into U-Boot, and this saves 2 seconds of boot time.</li>
+  <li>Add balance bot device tree configuration. This is not enabled by default.</li>
+  <li>Add a redundant U-Boot environment block to protect against corruption there.</li>
+</ul>
+<p>Kiosk systems</p>
+<ul>
+  <li>Support rendering Cog directly to DRM for improved performance</li>
+</ul>
+<p><a href="https://github.com/nerves-web-kiosk/kiosk_system_qemu_aarch64/releases/tag/v0.2.2">kiosk_system_qemu_aarch64, v0.2.2</a></p>
+<h4><a href="https://github.com/nerves-web-kiosk/kiosk_system_rpi5/releases/tag/v2.1.2">kiosk_system_rpi5, v2.1.2</a></h4>
+<ul>
+  <li><a href="https://github.com/nerves-web-kiosk/kiosk_system_rpi4/releases/tag/v2.1.2">kiosk_system_rpi4, v2.1.2</a></li>
+  <li><a href="https://github.com/nerves-project/nerves_system_br/releases/tag/v1.34.3">nerves_system_br, v1.34.3</a></li>
+</ul>
+<p>This is a security fix release.</p>
+<ul>
+  <li>
+    <p>Changes</p>
+    <ul>
+      <li>Support out-of-tree patches to Buildroot as a hopefully short term fix to a better way at supporting alternative Buildroot trees. This is an advanced feature, so see the Git commit adding it for more information.</li>
+    </ul>
+  </li>
+  <li>
+    <p>Package updates</p>
+    <ul>
+      <li><a href="https://lore.kernel.org/buildroot/buildroot-2026.05.2-announce-1787518882@buildroot.org/T/">Buildroot 2026.05.2</a></li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/nerves-project/ring_logger/releases/tag/v0.11.7">ring_logger, v0.11.7</a></h4>
+<p>This release (finally!) updates RingLogger to support LoggerBackends. If you’d like to remove the console warnings on every start, add :logger_backends to your mix dependences. Then move the RingLogger config.</p>
+<p>One way is to update your config.exs to turn off console logging until runtime:</p>
+<p>config :logger, :default_handler, false</p>
+<p>Then add this to the config/runtime.exs:</p>
+<p>Application.ensure_all_started(:logger_backends) LoggerBackends.add(RingLogger)</p>
+<ul>
+  <li>
+    Changes
+    <ul>
+      <li>Remove support for Elixir 1.14 and below.</li>
+      <li>Fix Elixir 1.15 Logger :warn deprecation warnings (Thanks @taun-fellowes)</li>
+      <li>Restore erlang log levels from :erl_level metadata (Thanks @taun-fellows)</li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/nerves-web-kiosk/kiosk_demo/releases/tag/v0.5.0">kiosk_demo, v0.5.0<br>kiosk_example, v0.5.0</a></h4>
+<p>Render directly to DRM and remove the use of Weston. Based on multiple reports from production kiosk users, this provides an important performance boost to their apps. While this doesn’t improve the demo, it makes the demo more similar to actual use and perhaps it will enable a more impressive demo in the future. The current Nerves Kiosk systems still include Weston, so this doesn’t save firmware size yet.</p>
+<h4><a href="https://github.com/nerves-project/nerves_desktop/releases/tag/v0.1.1">nerves_desktop, v0.1.1</a></h4>
+<ul>
+  <li>
+    Changes
+    <ul>
+      <li>Fix device discovery on macOS</li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/nerves-project/nerves_desktop/releases/tag/v0.1.0">nerves_desktop, v0.1.0</a></h4>
+<p>Initial v0.1.0 release 🎉</p>
+<h4><a href="https://github.com/nerves-livebook/nerves_livebook/releases/tag/v0.19.6">nerves_livebook, v0.19.6</a></h4>
+<p>This is a security/bug fix bump for all platforms except the Nerves Starter Kit. NSK and other Trellis board users need to reflash their devices.</p>
+<ul>
+  <li>
+    Updates
+    <ul>
+      <li>Update Nerves systems to <a href="https://github.com/nerves-project/nerves_system_br/releases/tag/v1.34.4">nerves_system_br v1.34.4</a></li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/nerves-livebook/nerves_livebook/releases/tag/v0.19.6">nerves_livebook, v0.19.6</a></h4>
+<p>This is a security/bug fix bump for all platforms except the Nerves Starter Kit. NSK and other Trellis board users need to reflash their devices.</p>
+<ul>
+  <li>
+    Updates
+    <ul>
+      <li>Update Nerves systems to <a href="https://github.com/nerves-project/nerves_system_br/releases/tag/v1.34.4">nerves_system_br v1.34.4</a></li>
+    </ul>
+  </li>
+</ul>
+<h4><a href="https://github.com/nerves-project/ssh_subsystem_fwup/releases/tag/v0.6.9">ssh_subsystem_fwup, v0.6.9</a></h4>
+<p>Fix ‘subsystem request failed on channel 0’ error with OTP 29.0.6. The fix is to clear the OS environment. It can still fail if a user’s ssh config has a SetEnv command that gets applied.</p>
+<h4><a href="https://github.com/elixir-circuits/circuits_quickstart/releases/tag/v0.17.0">circuits_quickstart, v0.17.0</a></h4>
+<p>This is a non-backwards compatible update for the Nerves Starter Kit and other Trellis-based boards. You’ll need to reflash the board to use it.</p>
+<p>Update Nerves systems to `nerves_system_br v1.34.4 (Erlang/OTP 29.0.6, Buildroot 2026.05.2)</p>
+<h4><a href="https://github.com/nerves-networking/nerves_discovery/releases/tag/v0.1.5">nerves_discovery, v0.1.5</a></h4>
+<p>Fix regression introduced by the timeout fix in v0.1.4 on macOS</p>
+<h4><a href="https://github.com/nerves-networking/nerves_discovery/releases/tag/v0.1.4">nerves_discovery, v0.1.4</a></h4>
+<p>Fix wait calculation on macOS. Previously waits &lt;1 second would result in timeout of 0 which was infinite.</p>
+<h4><a href="https://github.com/nerves-project/toolchains/releases/tag/v15.3.1">toolchains, v15.3.1</a></h4>
+<p>This release only affects toolchain metadata. It has the same GCC versions as v15.3.0.</p>
+<ul>
+  <li>Allow Nerves 2 to be used</li>
+  <li>Remove old unused Elixir code that created compile-time dependencies with Nerves tooling. Even though Nerves has stubs to silence the warnings, this is a longer term fix.</li>
+</ul>
+<h4><a href="https://github.com/nerves-project/nerves_bootstrap/releases/tag/v1.17.2">nerves_bootstrap, v1.17.2</a></h4>
+<ul>
+  <li>Silence warning when MIX_OS_DEPS_COMPILE_PARTITION_COUNT is set on Nerves 1 before deps have been resolved. The error message was a little confusing since the actual Nerves version hadn’t been resolved. Users get a warning on the next run.</li>
+</ul>
+<h4><a href="https://github.com/nerves-project/nerves_bootstrap/releases/tag/v1.17.1">nerves_bootstrap, v1.17.1</a></h4>
+<ul>
+  <li>(Nerves 2) Serialize first-time Nerves build to improve error messages when mix deps.get hasn’t been run.</li>
+</ul>
+<h4><a href="https://github.com/nerves-project/nerves_burner/releases/tag/v0.2.5">nerves_burner, v0.2.5</a></h4>
+<ul>
+  <li>Add Trellis. Remove GRiSP2 and iMX6ULL boards due to lack of updates.</li>
+  <li>Add download progress reporting callback for Nerves Desktop</li>
+</ul>
+<h4><a href="https://github.com/nerves-hub/nh/releases/tag/v0.1.2">nh, v0.1.2</a></h4>
+<ul>
+  <li>Add nh device iroh-console for remote IEx over iroh</li>
+  <li>Add device external identities and org iroh endpoints</li>
+  <li>Add firmware publish flow to nh firmware upload</li>
+  <li>Rename external identities to network identities</li>
+</ul>
+<h2>Community projects</h2>
+<h4><a href="https://github.com/grisp/rebar3_grisp_io/releases/tag/1.0.0">rebar3_grisp_io, 1.0.0</a></h4>
+<ul>
+  <li>A deauth command that revokes the current authentication token and removes its encrypted local credentials, including credentials for an already invalid token.</li>
+  <li>Commands to list stored update packages, cancel an update, and reboot a linked device.</li>
+  <li>Upload progress feedback.</li>
+  <li>Upload package bodies using streaming requests.</li>
+  <li>Allow delete to remove any explicitly named package while retaining the project-derived package name as the default.</li>
+  <li>Run package and deployment lifecycle tests against the live GRiSP.io API, while keeping connected-device operations mocked.</li>
+  <li>Improve REST API error reporting for authentication, authorization, missing packages and devices, and rejected device operations.</li>
+  <li>Correct deployment, upload, and package deletion behavior with current Hackney versions.</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_mcp/releases/tag/v0.3.3">bb_mcp, v0.3.3</a></h4>
+<ul>
+  <li>report command execution ids and add a cancel tool (#61) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_mcp/releases/tag/v0.3.2">bb_mcp, v0.3.2</a></h4>
+<ul>
+  <li>carry unit-typed parameter values across the MCP boundary (#52) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_mcp/releases/tag/v0.3.1">bb_mcp, v0.3.1</a></h4>
+<ul>
+  <li>shape joint state to each joint’s degrees of freedom (#50) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_mcp/releases/tag/v0.3.0">bb_mcp, v0.3.0</a></h4>
+<ul>
+  <li>follow core’s synchronous BB.Actuator.set_position/4 (#48) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_liveview/releases/tag/v0.3.4">bb_liveview, v0.3.4</a></h4>
+<ul>
+  <li>cancel any running command, not just ones the dashboard started (#150) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_liveview/releases/tag/v0.3.3">bb_liveview, v0.3.3</a></h4>
+<ul>
+  <li>
+    <p>wire the parameter inputs to the server through forms (#136) by James Harton</p>
+  </li>
+  <li>
+    <p>render and write unit-typed parameters as magnitudes (#132) by James Harton</p>
+  </li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_liveview/releases/tag/v0.3.2">bb_liveview, v0.3.2</a></h4>
+<ul>
+  <li>send multi-degree-of-freedom joint configurations as a pose (#130) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_liveview/releases/tag/v0.3.1">bb_liveview, v0.3.1</a></h4>
+<ul>
+  <li>tell the user when a joint refuses a slider command (#127) by James Harton</li>
+  <li>deps: update phoenix_live_view to 1.2.9 (#120) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_kino/releases/tag/v0.4.4">bb_kino, v0.4.4</a></h4>
+<ul>
+  <li>cancel any running command, not just ones the widget started (#142) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_kino/releases/tag/v0.4.3">bb_kino, v0.4.3</a></h4>
+<ul>
+  <li>
+    <p>refuse an unknown atom parameter value instead of dying on it (#130) by James Harton</p>
+  </li>
+  <li>
+    <p>render unit-typed parameters as magnitudes in the parameters widget (#127) by James Harton</p>
+  </li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_kino/releases/tag/v0.4.2">bb_kino, v0.4.2</a></h4>
+<ul>
+  <li>send multi-degree-of-freedom joint configurations as a pose (#125) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_kino/releases/tag/v0.4.1">bb_kino, v0.4.1</a></h4>
+<ul>
+  <li>tell the user when a joint refuses a slider command (#121) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb/releases/tag/v0.31.1">bb, v0.31.1</a></h4>
+<ul>
+  <li>register running commands so anyone can cancel them (#260) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb/releases/tag/v0.31.0">bb, v0.31.0</a></h4>
+<ul>
+  <li>convert a unit-typed parameter into the unit it declares (#244) by James Harton</li>
+  <li>
+    <p>re-check the subproject PLT outside mix check‘s parallel section (#246) by James Harton</p>
+  </li>
+  <li>
+    <p>hold the small math types as floats rather than Nx tensors (#249) by James Harton</p>
+  </li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb/releases/tag/v0.30.1">bb, v0.30.1</a></h4>
+<ul>
+  <li>render units without CLDR in compile-time error messages (#242) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb/releases/tag/v0.30.0">bb, v0.30.0</a></h4>
+<ul>
+  <li>make BB.Actuator.set_position/4 synchronous so a refusal reaches the caller (#235) by James Harton</li>
+  <li>enforce min/max bounds on parameters (#234) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/grisp/rebar3_grisp/releases/tag/2.14.1">rebar3_grisp, 2.14.1</a></h4>
+<ul>
+  <li>Upgrade grisp_tools to 2.11.3.</li>
+  <li>Prevent cached package listings from crashing when remote-only metadata is unavailable.</li>
+  <li>Improve dependency resolution and Erlang/OTP 29 compatibility by declaring required Rebar libraries directly instead of compiling Rebar as a project plugin.</li>
+  <li>the build task now uses GNU patch utility instead of git-patch to apply git patches. <a href="https://github.com/grisp/grisp_tools/pull/50">https://github.com/grisp/grisp_tools/pull/50</a></li>
+</ul>
+<ul>
+  <li>New jit option in the configure task <a href="https://github.com/grisp/rebar3_grisp/pull/114">#114</a></li>
+</ul>
+<ul>
+  <li>Add support for the jit config key <a href="https://github.com/grisp/rebar3_grisp/pull/112">#112</a></li>
+</ul>
+<h4><a href="https://github.com/grisp/mix_grisp/releases/tag/1.1.1">mix_grisp, 1.1.1</a></h4>
+<ul>
+  <li>Include mix.exs and mix.lock in bug reports generated by Mix projects.</li>
+  <li>Update to grisp_tools 2.11.3.</li>
+  <li>Extend CI coverage to run the version, package, report, firmware, and update-package tasks.</li>
+</ul>
+<ul>
+  <li>Add end-to-end CI coverage that installs the grisp_new archive, creates a fresh project, and builds a deployment bundle with the checked-out plugin.</li>
+  <li>Remove the mix grisp.configure project generator from this plugin. Install the standalone grisp_new archive and use mix grisp.new instead.</li>
+</ul>
+<h4><a href="https://github.com/grisp/mix_grisp/releases/tag/1.0.0">mix_grisp, 1.0.0</a></h4>
+<ul>
+  <li>Port the rebar3_grisp workflow to Mix with tasks for building custom OTP systems, deploying releases, generating firmware, creating software update packages, listing pre-built packages, and collecting bug reports.</li>
+  <li>Add mix grisp.configure to create GRiSP-ready Elixir projects, including release, Ethernet, optional Wi-Fi, distributed Erlang, and GRiSP.io configuration. Existing project files are preserved in interactive mode.</li>
+  <li>Add release selection, archive deployment, custom destinations, pre- and post-deployment scripts, and forwarding of options to mix release.</li>
+  <li>Add support for local and Docker GRiSP toolchains, custom OTP builds, and pre-built OTP package selection.</li>
+</ul>
+<h4><a href="https://github.com/grisp/grisp_tools/releases/tag/2.11.3">grisp_tools, 2.11.3</a></h4>
+<ul>
+  <li>Copy the project settings selected by the calling integration when generating a report. This lets Mix projects include mix.exs and mix.lock, rather than Rebar-specific files.</li>
+  <li>Remove the unused source hash helper API.</li>
+</ul>
+<h4><a href="https://github.com/grisp/grisp_tools/releases/tag/2.11.2">grisp_tools, 2.11.2</a></h4>
+<ul>
+  <li>Clean and recreate the OTP install directory without using a shell wildcard, preventing installation failures with shells that reject unmatched globs <a href="https://github.com/grisp/grisp_tools/pull/51">#51</a></li>
+</ul>
+<h4><a href="https://github.com/grisp/grisp_tools/releases/tag/2.11.1">grisp_tools, 2.11.1</a></h4>
+<ul>
+  <li>Upgrade Hackney to version 4.7.4 and adapt package downloads to its updated request API</li>
+</ul>
+<h4><a href="https://github.com/grisp/grisp_tools/releases/tag/2.11.0">grisp_tools, 2.11.0</a></h4>
+<ul>
+  <li>Use the GNU patch utility instead of git apply when applying OTP source patches <a href="https://github.com/grisp/grisp_tools/pull/50">#50</a></li>
+</ul>
+<h4><a href="https://github.com/grisp/grisp_tools/releases/tag/2.10.1">grisp_tools, 2.10.1</a></h4>
+<ul>
+  <li>New jit option in the configure utility to enable the jit in new generated GRiSP projects <a href="https://github.com/grisp/grisp_tools/pull/49">#49</a></li>
+</ul>
+<h4><a href="https://github.com/grisp/grisp_tools/releases/tag/2.10.0">grisp_tools, 2.10.0</a></h4>
+<ul>
+  <li>Support the jit OTP build option and apply patches from the patches/jit overlay subdirectory when enabled <a href="https://github.com/grisp/grisp_tools/pull/48">#48</a></li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_servo_feetech/releases/tag/v0.7.1">bb_servo_feetech, v0.7.1</a></h4>
+<ul>
+  <li>actuator: stop when the controller registration dies (#118) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_servo_feetech/releases/tag/v0.7.0">bb_servo_feetech, v0.7.0</a></h4>
+<ul>
+  <li>declare :position_feedback through capabilities/1 (#104) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_servo_robotis/releases/tag/v0.6.2">bb_servo_robotis, v0.6.2</a></h4>
+<ul>
+  <li>actuator: stop when the controller registration dies (#119) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_servo_robotis/releases/tag/v0.6.1">bb_servo_robotis, v0.6.1</a></h4>
+<ul>
+  <li>declare :position_feedback in capabilities/1 (#106) by James Harton</li>
+  <li>reject the XL320 control table instead of crashing the bus process (#104) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/grisp/grisp/releases/tag/2.12.1">grisp, 2.12.1</a></h4>
+<ul>
+  <li>Fix Elixir startup with arm32-jit on OTP 29.0.6 <a href="https://github.com/grisp/grisp/pull/213">#213</a></li>
+</ul>
+<h4><a href="https://github.com/grisp/grisp/releases/tag/2.12.0">grisp, 2.12.0</a></h4>
+<ul>
+  <li>Support for ARM32 JIT on GRiSP 2 with OTP 29.0.6 and later <a href="https://github.com/grisp/grisp/pull/211">#211</a></li>
+</ul>
+<h4><a href="https://github.com/grisp/grisp/releases/tag/2.11.0">grisp, 2.11.0</a></h4>
+<ul>
+  <li>Support for ARM32 JIT on GRiSP 2 with OTP 27 <a href="https://github.com/grisp/grisp/pull/206">#206</a></li>
+  <li>Fix static crypto library detection and compilation for OTP 27.3.4.13 <a href="https://github.com/grisp/grisp/pull/206">#206</a></li>
+</ul>
+<p><a href="https://github.com/evercam/ex_nvr/releases/tag/v0.28.0">ExNVR, v0.28.0</a></p>
+<h4>Core/UI</h4>
+<ul>
+  <li>Enable all profiles for Milesight cameras on onvif discovery by @gBillal in <a href="https://github.com/evercam/ex_nvr/pull/927">https://github.com/evercam/ex_nvr/pull/927</a></li>
+  <li>Harden WebRTC signaling against peer lifecycle races by @lawik in <a href="https://github.com/evercam/ex_nvr/pull/900">https://github.com/evercam/ex_nvr/pull/900</a></li>
+  <li>Add victron probing config by @gBillal in <a href="https://github.com/evercam/ex_nvr/pull/945">https://github.com/evercam/ex_nvr/pull/945</a></li>
+  <li>Consider EVERCAM LTD onvif manufacturer as Milesight by @gBillal in <a href="https://github.com/evercam/ex_nvr/pull/964">https://github.com/evercam/ex_nvr/pull/964</a></li>
+  <li>Health page improvements by @oussamabonnor1 in <a href="https://github.com/evercam/ex_nvr/pull/966">https://github.com/evercam/ex_nvr/pull/966</a></li>
+  <li>Add download snapshot button in the health page by @oussamabonnor1 in <a href="https://github.com/evercam/ex_nvr/pull/975">https://github.com/evercam/ex_nvr/pull/975</a></li>
+  <li>Update device storage stream by @gBillal in <a href="https://github.com/evercam/ex_nvr/pull/982">https://github.com/evercam/ex_nvr/pull/982</a></li>
+  <li>Export footage to local folder by @gBillal in <a href="https://github.com/evercam/ex_nvr/pull/998">https://github.com/evercam/ex_nvr/pull/998</a></li>
+</ul>
+<h4>Bug Fixes</h4>
+<ul>
+  <li>Make device pipeline startup resilient and retrying by @lawik in <a href="https://github.com/evercam/ex_nvr/pull/904">https://github.com/evercam/ex_nvr/pull/904</a></li>
+  <li>MPPT status in health page by @gBillal in <a href="https://github.com/evercam/ex_nvr/pull/972">https://github.com/evercam/ex_nvr/pull/972</a></li>
+  <li>Handle devices with no recordings in delete_oldest_recordings (#9) by @lawik in <a href="https://github.com/evercam/ex_nvr/pull/892">https://github.com/evercam/ex_nvr/pull/892</a></li>
+  <li>Cover Output.Storage error paths by @lawik in <a href="https://github.com/evercam/ex_nvr/pull/907">https://github.com/evercam/ex_nvr/pull/907</a></li>
+  <li>Main pipeline crash isolation by @lawik in <a href="https://github.com/evercam/ex_nvr/pull/899">https://github.com/evercam/ex_nvr/pull/899</a></li>
+  <li>Victron serial data parsing by @gBillal in <a href="https://github.com/evercam/ex_nvr/pull/996">https://github.com/evercam/ex_nvr/pull/996</a></li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_pid_controller/releases/tag/v0.3.2">bb_pid_controller, v0.3.2</a></h4>
+<ul>
+  <li>give BB.PID.Kernel a scalar path for the single-loop case (#90) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_estimator_ahrs/releases/tag/v0.2.2">bb_estimator_ahrs, v0.2.2</a></h4>
+<ul>
+  <li>use BB.Math.Quaternion directly, dropping the parallel scalar type (#60) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_estimator_ahrs/releases/tag/v0.2.1">bb_estimator_ahrs, v0.2.1</a></h4>
+<ul>
+  <li>react to parameter changes at runtime (#58) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_servo_pigpio/releases/tag/v0.9.0">bb_pigpio_servo, v0.9.0</a></h4>
+<ul>
+  <li>follow bb‘s synchronous BB.Actuator.set_position/4 (#97) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_servo_pigpio/releases/tag/v0.9.0">bb_servo_pigpio, v0.9.0</a></h4>
+<ul>
+  <li>follow bb‘s synchronous BB.Actuator.set_position/4 (#97) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_servo_pca9685/releases/tag/v0.10.0">bb_servo_pca9685, v0.10.0</a></h4>
+<ul>
+  <li>follow bb‘s synchronous BB.Actuator.set_position/4 (#107) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_ik_fabrik/releases/tag/v0.8.0">bb_ik_fabrik, v0.8.0</a></h4>
+<ul>
+  <li>match bb’s synchronous set_position changes (#98) by James Harton</li>
+</ul>
+<h4><a href="https://github.com/beam-bots/bb_ik_dls/releases/tag/v0.6.0">bb_ik_dls, v0.6.0</a></h4>
+<ul>
+  <li>match bb’s synchronous set_position changes (#86) by James Harton</li>
+</ul>
+<div class="columns newsletter-columns">
+  <div class="column is-two-thirds">
+    <figure><a href="https://oswag.org/"><img src="https://i1.createsend1.com/ei/t/2F/DCE/782/185938/csfinal/hero-mockup-1-crop-990000000005143c.JPG" alt="Nerves and Elixir shirt on a table" width="400" loading="lazy"></a></figure>
+  </div>
+  <div class="column is-one-third">
+    <p><small>You can buy an official Nerves shirt from <a href="https://oswag.org/">oswag</a>. Fair trade, organic and high-quality. Family-scale business.</small></p>
+  </div>
+</div>
