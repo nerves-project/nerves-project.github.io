@@ -178,7 +178,8 @@
 {{ end }}
 
 {{/* ------------------------------------------------------------ cases */}}
-{{ with $p.cases }}
+{{- /* shown again by taking `hidden: true` off `cases` in content/_index.md */}}
+{{ with $p.cases }}{{ if not .hidden }}
 <section class="section home-cases" aria-labelledby="cases-title">
   <div class="wrap">
     <div class="section-head">
@@ -200,7 +201,7 @@
     </div>
   </div>
 </section>
-{{ end }}
+{{ end }}{{ end }}
 
 {{/* ------------------------------------------------------------ community */}}
 {{ with $p.community }}

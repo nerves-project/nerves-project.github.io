@@ -103,6 +103,8 @@ audience:
     link_text: Try Nerves Livebook
 
 cases:
+  # hidden until there are more of them: the footer's link is commented out in config.yaml too
+  hidden: true
   eyebrow: Out in the world
   title: Running in real products
   items:
