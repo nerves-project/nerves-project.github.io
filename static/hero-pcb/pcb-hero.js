@@ -119,6 +119,7 @@ const CFG = {
   brush: 3.2,         // half-width of the brush line round the front board, css px
   nodeBrush: 0.45,    // the boards in the distance, while the cluster is in focus: this much of it
   highlighter: '#d9ff3a',
+  maxPixels: 6e6,     // the scene is drawn at 2x a css pixel on any screen, up to this many pixels
   boil: 8,            // hand-drawn marks are re-drawn this many times a second (PAINT_GLSL matches)
   stickerHeight: 8.5, // project stickers float this far above the top plate (mm)
   stickerSize: 6.2,
@@ -1547,7 +1548,11 @@ export async function mountPcbHero(root, opts = {}) {
   function resize() {
     const r = root.getBoundingClientRect();
     state.cssW = Math.max(1, r.width); state.cssH = Math.max(1, r.height);
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    // Two samples each way for every css pixel, also on a 1x screen: the ink lines are found
+    // pixel by pixel after the scene is drawn, so multisampling does not soften them, and the
+    // browser averages the larger canvas down. Very large heroes get fewer, to bound the memory.
+    const device = Math.min(devicePixelRatio || 1, 2);
+    dpr = Math.max(device, Math.min(2, Math.sqrt(cfg.maxPixels / (state.cssW * state.cssH))));
     const w = Math.max(1, Math.round(state.cssW * dpr)), hh = Math.max(1, Math.round(state.cssH * dpr));
     if (canvas.width !== w || canvas.height !== hh || !T) {
       canvas.width = w; canvas.height = hh;
