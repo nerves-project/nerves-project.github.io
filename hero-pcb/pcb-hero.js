@@ -1481,17 +1481,23 @@ export async function mountPcbHero(root, opts = {}) {
     const o = xform(state.invViewProj, [nx, ny, 0]);
     const f = xform(state.invViewProj, [nx, ny, 1]);
     const d = v3.sub(f, o);
-    const focus = focusTarget();
-    for (let i = N - 1; i >= 0; i--) {
-      const Y = targetY(i, focus, true);
-      // test top face and the plate edge band so thin plates are still easy to hit
+    const hits = (Y) => {
+      // the top face, and the plate's edge band so thin plates are still easy to hit
       for (const yy of [Y, Y - cfg.slab]) {
         const t = (yy - o[1]) / d[1];
         const x = o[0] + d[0] * t, z = o[2] + d[2] * t;
-        if (Math.abs(x) <= hx && Math.abs(z) <= hz) return i;
+        if (Math.abs(x) <= hx && Math.abs(z) <= hz) return true;
       }
-    }
-    return -1;
+      return false;
+    };
+    // The plates are tested where they sit with the stack open and nothing in focus, whatever is
+    // in focus now. Focusing a plate moves it and the ones below it; were they tested where they
+    // are, a pointer lying still could be over one plate before the move and another after it,
+    // and the two would take turns.
+    for (let i = N - 1; i >= 0; i--) if (hits(targetY(i, -1, true))) return i;
+    // below those places, the plate in focus is still pointed at where it has dropped to
+    const held = state.pointerFocus;
+    return held >= 0 && hits(targetY(held, held, true)) ? held : -1;
   }
 
   root.addEventListener('pointerenter', () => { state.hover = true; });
