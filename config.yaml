@@ -66,9 +66,10 @@ menu:
     - name: Code
       url: /code/
       weight: 1
-    - name: Cases
-      url: /cases/
-      weight: 2
+    # hidden until there are more case studies (and `cases.hidden` in content/_index.md)
+    # - name: Cases
+    #   url: /cases/
+    #   weight: 2
     - name: Articles
       url: /articles/
       weight: 3
