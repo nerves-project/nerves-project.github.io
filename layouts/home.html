@@ -22,6 +22,8 @@
       <div class="home-hero__actions">
         <a class="btn" href="{{ relURL "getting_started/" }}">Get started {{ partial "ui/icon" (dict "name" "arrow") }}</a>
         <a class="btn btn--ghost" href="{{ site.Params.docs }}">Read the docs</a>
+        {{- /* the board's "Try Me", where nobody can miss it: shown once the demo is there to open */}}
+        <button class="btn home-hero__try" type="button" data-hero-try hidden>Browser demo</button>
       </div>
       <div class="cmd">
         <span><span class="cmd__prompt">$</span><code>{{ .install }}</code></span>
