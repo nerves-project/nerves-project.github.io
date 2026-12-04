@@ -1,5 +1,5 @@
 jsnerves f879a6e
 nerves_system_unkernel 0.2.1-i2c.1
 unkernel SDK 0.2.0-nerves.3b71fa563782-8669a5c7
-disk image f0e2363a843c6229 (firmware 1.4.0)
+disk image 295a8d9f90451d16 (firmware 1.4.0)
 firmware v1.4.0 v1.4.1 v1.4.2-broken (https://github.com/lawik/web-demo-nerves.git)
