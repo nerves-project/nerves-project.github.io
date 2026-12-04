@@ -7,6 +7,21 @@
 {{ define "main" }}
 {{ $p := .Params }}
 
+{{/* ------------------------------------------------------------ latest releases on Hex.pm
+     from data/hex.json (bin/sync_hex_packages), newest first; the row is clipped and fades out to the right */}}
+{{ with hugo.Data.hex }}
+<nav class="home-releases" aria-label="Latest releases">
+  <div class="wrap">
+    <ul class="home-releases__row">
+      <li class="home-releases__label">Latest releases</li>
+      {{ range first 14 .packages }}
+      <li><a class="release-pill" href="{{ .url }}/{{ .version }}"><span class="release-pill__name">{{ .name }}</span> <span class="release-pill__version">{{ .version }}</span> <time datetime="{{ .released_at }}">{{ time.Format "Jan 2" .released_at }}</time></a></li>
+      {{ end }}
+    </ul>
+  </div>
+</nav>
+{{ end }}
+
 {{/* ------------------------------------------------------------ hero */}}
 {{ with $p.hero }}
 <section class="home-hero" data-hero>

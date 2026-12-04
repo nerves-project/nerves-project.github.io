@@ -1,0 +1,849 @@
+{
+  "generated_at": "2026-12-04T16:27:47Z",
+  "summary": {
+    "packages": 91,
+    "releases": 2945,
+    "last_30_days": {
+      "packages": 24,
+      "releases": 72
+    },
+    "last_90_days": {
+      "packages": 43,
+      "releases": 143
+    },
+    "last_365_days": {
+      "packages": 77,
+      "releases": 495
+    },
+    "latest": {
+      "name": "nerves_system_rpi2",
+      "version": "2.2.5",
+      "released_at": "2026-12-03T04:33:40Z",
+      "stable_version": "2.2.5",
+      "releases": 123,
+      "recent_downloads": 10125,
+      "url": "https://hex.pm/packages/nerves_system_rpi2"
+    }
+  },
+  "packages": [
+    {
+      "name": "nerves_system_rpi2",
+      "version": "2.2.5",
+      "released_at": "2026-12-03T04:33:40Z",
+      "stable_version": "2.2.5",
+      "releases": 123,
+      "recent_downloads": 10125,
+      "url": "https://hex.pm/packages/nerves_system_rpi2"
+    },
+    {
+      "name": "nerves_system_rpi",
+      "version": "2.2.5",
+      "released_at": "2026-12-03T04:31:55Z",
+      "stable_version": "2.2.5",
+      "releases": 125,
+      "recent_downloads": 10141,
+      "url": "https://hex.pm/packages/nerves_system_rpi"
+    },
+    {
+      "name": "nerves_system_qemu_aarch64",
+      "version": "0.5.5",
+      "released_at": "2026-12-03T04:22:17Z",
+      "stable_version": "0.5.5",
+      "releases": 18,
+      "recent_downloads": 4644,
+      "url": "https://hex.pm/packages/nerves_system_qemu_aarch64"
+    },
+    {
+      "name": "nerves_system_vultr",
+      "version": "0.32.5",
+      "released_at": "2026-12-03T03:59:05Z",
+      "stable_version": "0.32.5",
+      "releases": 88,
+      "recent_downloads": 2407,
+      "url": "https://hex.pm/packages/nerves_system_vultr"
+    },
+    {
+      "name": "nerves_system_x86_64",
+      "version": "1.35.5",
+      "released_at": "2026-12-03T03:58:54Z",
+      "stable_version": "1.35.5",
+      "releases": 106,
+      "recent_downloads": 10711,
+      "url": "https://hex.pm/packages/nerves_system_x86_64"
+    },
+    {
+      "name": "nerves",
+      "version": "1.15.2",
+      "released_at": "2026-12-01T22:11:14Z",
+      "stable_version": "1.15.2",
+      "releases": 128,
+      "recent_downloads": 50291,
+      "url": "https://hex.pm/packages/nerves"
+    },
+    {
+      "name": "nerves_system_rpi0_2",
+      "version": "2.2.4",
+      "released_at": "2026-11-27T01:02:14Z",
+      "stable_version": "2.2.4",
+      "releases": 39,
+      "recent_downloads": 8327,
+      "url": "https://hex.pm/packages/nerves_system_rpi0_2"
+    },
+    {
+      "name": "nerves_system_rpi5",
+      "version": "2.2.4",
+      "released_at": "2026-11-26T23:27:54Z",
+      "stable_version": "2.2.4",
+      "releases": 34,
+      "recent_downloads": 8825,
+      "url": "https://hex.pm/packages/nerves_system_rpi5"
+    },
+    {
+      "name": "nerves_system_rpi4",
+      "version": "2.2.4",
+      "released_at": "2026-11-26T23:27:48Z",
+      "stable_version": "2.2.4",
+      "releases": 88,
+      "recent_downloads": 11472,
+      "url": "https://hex.pm/packages/nerves_system_rpi4"
+    },
+    {
+      "name": "nerves_system_trellis",
+      "version": "0.6.5",
+      "released_at": "2026-11-26T23:27:38Z",
+      "stable_version": "0.6.5",
+      "releases": 14,
+      "recent_downloads": 5976,
+      "url": "https://hex.pm/packages/nerves_system_trellis"
+    },
+    {
+      "name": "kiosk_system_rpi4",
+      "version": "2.2.4",
+      "released_at": "2026-11-26T23:27:32Z",
+      "stable_version": "2.2.4",
+      "releases": 30,
+      "recent_downloads": 1765,
+      "url": "https://hex.pm/packages/kiosk_system_rpi4"
+    },
+    {
+      "name": "kiosk_system_rpi5",
+      "version": "2.2.4",
+      "released_at": "2026-11-26T22:31:28Z",
+      "stable_version": "2.2.4",
+      "releases": 30,
+      "recent_downloads": 1758,
+      "url": "https://hex.pm/packages/kiosk_system_rpi5"
+    },
+    {
+      "name": "kiosk_system_qemu_aarch64",
+      "version": "0.3.4",
+      "released_at": "2026-11-26T22:28:24Z",
+      "stable_version": "0.3.4",
+      "releases": 11,
+      "recent_downloads": 680,
+      "url": "https://hex.pm/packages/kiosk_system_qemu_aarch64"
+    },
+    {
+      "name": "nerves_system_rpi3",
+      "version": "2.2.4",
+      "released_at": "2026-11-26T22:22:37Z",
+      "stable_version": "2.2.4",
+      "releases": 127,
+      "recent_downloads": 11197,
+      "url": "https://hex.pm/packages/nerves_system_rpi3"
+    },
+    {
+      "name": "nerves_system_rpi3a",
+      "version": "2.2.4",
+      "released_at": "2026-11-26T22:22:23Z",
+      "stable_version": "2.2.4",
+      "releases": 91,
+      "recent_downloads": 8699,
+      "url": "https://hex.pm/packages/nerves_system_rpi3a"
+    },
+    {
+      "name": "nerves_system_mangopi_mq_pro",
+      "version": "0.18.4",
+      "released_at": "2026-11-26T22:22:05Z",
+      "stable_version": "0.18.4",
+      "releases": 51,
+      "recent_downloads": 9074,
+      "url": "https://hex.pm/packages/nerves_system_mangopi_mq_pro"
+    },
+    {
+      "name": "nerves_system_rpi0",
+      "version": "2.2.4",
+      "released_at": "2026-11-26T22:21:27Z",
+      "stable_version": "2.2.4",
+      "releases": 118,
+      "recent_downloads": 11739,
+      "url": "https://hex.pm/packages/nerves_system_rpi0"
+    },
+    {
+      "name": "nerves_system_bbb",
+      "version": "2.31.4",
+      "released_at": "2026-11-26T22:21:06Z",
+      "stable_version": "2.31.4",
+      "releases": 119,
+      "recent_downloads": 11135,
+      "url": "https://hex.pm/packages/nerves_system_bbb"
+    },
+    {
+      "name": "nerves_system_br",
+      "version": "1.35.5",
+      "released_at": "2026-11-25T03:22:14Z",
+      "stable_version": "1.35.5",
+      "releases": 231,
+      "recent_downloads": 49743,
+      "url": "https://hex.pm/packages/nerves_system_br"
+    },
+    {
+      "name": "nerves_discovery",
+      "version": "0.1.7",
+      "released_at": "2026-11-24T20:43:43Z",
+      "stable_version": "0.1.7",
+      "releases": 8,
+      "recent_downloads": 34428,
+      "url": "https://hex.pm/packages/nerves_discovery"
+    },
+    {
+      "name": "nerves_mcp",
+      "version": "0.1.0",
+      "released_at": "2026-11-18T08:14:04Z",
+      "stable_version": "0.1.0",
+      "releases": 1,
+      "recent_downloads": 112,
+      "url": "https://hex.pm/packages/nerves_mcp"
+    },
+    {
+      "name": "nerves_hub_link",
+      "version": "2.14.0",
+      "released_at": "2026-11-18T06:05:07Z",
+      "stable_version": "2.14.0",
+      "releases": 54,
+      "recent_downloads": 11037,
+      "url": "https://hex.pm/packages/nerves_hub_link"
+    },
+    {
+      "name": "nerves_bootstrap",
+      "version": "1.17.4",
+      "released_at": "2026-11-05T00:18:16Z",
+      "stable_version": "1.17.4",
+      "releases": 72,
+      "recent_downloads": 111357,
+      "url": "https://hex.pm/packages/nerves_bootstrap"
+    },
+    {
+      "name": "qmi",
+      "version": "0.10.4",
+      "released_at": "2026-11-04T19:43:07Z",
+      "stable_version": "0.10.4",
+      "releases": 21,
+      "recent_downloads": 4546,
+      "url": "https://hex.pm/packages/qmi"
+    },
+    {
+      "name": "nerves_motd",
+      "version": "0.1.18",
+      "released_at": "2026-10-29T22:21:52Z",
+      "stable_version": "0.1.18",
+      "releases": 19,
+      "recent_downloads": 25239,
+      "url": "https://hex.pm/packages/nerves_motd"
+    },
+    {
+      "name": "nerves_time_zones",
+      "version": "0.3.11",
+      "released_at": "2026-10-29T19:24:11Z",
+      "stable_version": "0.3.11",
+      "releases": 26,
+      "recent_downloads": 8358,
+      "url": "https://hex.pm/packages/nerves_time_zones"
+    },
+    {
+      "name": "delux",
+      "version": "0.4.3",
+      "released_at": "2026-10-28T14:49:09Z",
+      "stable_version": "0.4.3",
+      "releases": 11,
+      "recent_downloads": 6006,
+      "url": "https://hex.pm/packages/delux"
+    },
+    {
+      "name": "nerves_time_rtc_nxp",
+      "version": "0.2.2",
+      "released_at": "2026-10-21T13:40:44Z",
+      "stable_version": "0.2.2",
+      "releases": 3,
+      "recent_downloads": 605,
+      "url": "https://hex.pm/packages/nerves_time_rtc_nxp"
+    },
+    {
+      "name": "nerves_time",
+      "version": "0.4.14",
+      "released_at": "2026-10-21T13:06:09Z",
+      "stable_version": "0.4.14",
+      "releases": 21,
+      "recent_downloads": 30828,
+      "url": "https://hex.pm/packages/nerves_time"
+    },
+    {
+      "name": "nerves_ssh",
+      "version": "1.3.3",
+      "released_at": "2026-10-20T19:08:38Z",
+      "stable_version": "1.3.3",
+      "releases": 18,
+      "recent_downloads": 26919,
+      "url": "https://hex.pm/packages/nerves_ssh"
+    },
+    {
+      "name": "nerves_uevent",
+      "version": "0.1.8",
+      "released_at": "2026-10-18T17:39:33Z",
+      "stable_version": "0.1.8",
+      "releases": 9,
+      "recent_downloads": 49923,
+      "url": "https://hex.pm/packages/nerves_uevent"
+    },
+    {
+      "name": "mdns_lite",
+      "version": "0.9.3",
+      "released_at": "2026-10-16T17:05:15Z",
+      "stable_version": "0.9.3",
+      "releases": 34,
+      "recent_downloads": 29480,
+      "url": "https://hex.pm/packages/mdns_lite"
+    },
+    {
+      "name": "ssh_subsystem_fwup",
+      "version": "0.6.10",
+      "released_at": "2026-10-16T00:14:38Z",
+      "stable_version": "0.6.10",
+      "releases": 14,
+      "recent_downloads": 27078,
+      "url": "https://hex.pm/packages/ssh_subsystem_fwup"
+    },
+    {
+      "name": "circuits_uart",
+      "version": "1.7.0",
+      "released_at": "2026-10-13T20:08:23Z",
+      "stable_version": "1.7.0",
+      "releases": 17,
+      "recent_downloads": 57948,
+      "url": "https://hex.pm/packages/circuits_uart"
+    },
+    {
+      "name": "vintage_net_wifi",
+      "version": "0.12.12",
+      "released_at": "2026-10-13T18:56:10Z",
+      "stable_version": "0.12.12",
+      "releases": 36,
+      "recent_downloads": 23206,
+      "url": "https://hex.pm/packages/vintage_net_wifi"
+    },
+    {
+      "name": "circuits_gpio",
+      "version": "2.3.1",
+      "released_at": "2026-10-13T16:31:58Z",
+      "stable_version": "2.3.1",
+      "releases": 36,
+      "recent_downloads": 44717,
+      "url": "https://hex.pm/packages/circuits_gpio"
+    },
+    {
+      "name": "circuits_i2c",
+      "version": "2.1.1",
+      "released_at": "2026-10-13T13:14:43Z",
+      "stable_version": "2.1.1",
+      "releases": 29,
+      "recent_downloads": 44742,
+      "url": "https://hex.pm/packages/circuits_i2c"
+    },
+    {
+      "name": "vintage_net",
+      "version": "0.13.14",
+      "released_at": "2026-10-13T12:59:43Z",
+      "stable_version": "0.13.14",
+      "releases": 64,
+      "recent_downloads": 32683,
+      "url": "https://hex.pm/packages/vintage_net"
+    },
+    {
+      "name": "uboot_env",
+      "version": "1.0.3",
+      "released_at": "2026-10-08T15:24:30Z",
+      "stable_version": "1.0.3",
+      "releases": 8,
+      "recent_downloads": 32128,
+      "url": "https://hex.pm/packages/uboot_env"
+    },
+    {
+      "name": "circuits_spi",
+      "version": "2.2.0",
+      "released_at": "2026-10-08T13:30:24Z",
+      "stable_version": "2.2.0",
+      "releases": 20,
+      "recent_downloads": 9785,
+      "url": "https://hex.pm/packages/circuits_spi"
+    },
+    {
+      "name": "beam_notify",
+      "version": "1.1.2",
+      "released_at": "2026-10-06T16:49:13Z",
+      "stable_version": "1.1.2",
+      "releases": 8,
+      "recent_downloads": 29073,
+      "url": "https://hex.pm/packages/beam_notify"
+    },
+    {
+      "name": "muontrap",
+      "version": "2.0.1",
+      "released_at": "2026-10-06T14:53:18Z",
+      "stable_version": "2.0.1",
+      "releases": 35,
+      "recent_downloads": 181061,
+      "url": "https://hex.pm/packages/muontrap"
+    },
+    {
+      "name": "ring_logger",
+      "version": "0.11.7",
+      "released_at": "2026-09-11T19:42:26Z",
+      "stable_version": "0.11.7",
+      "releases": 29,
+      "recent_downloads": 54904,
+      "url": "https://hex.pm/packages/ring_logger"
+    },
+    {
+      "name": "nerves_toolchain_x86_64_nerves_linux_musl",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:04:08Z",
+      "stable_version": "15.3.1",
+      "releases": 14,
+      "recent_downloads": 9455,
+      "url": "https://hex.pm/packages/nerves_toolchain_x86_64_nerves_linux_musl"
+    },
+    {
+      "name": "nerves_toolchain_x86_64_nerves_linux_gnu",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:57Z",
+      "stable_version": "15.3.1",
+      "releases": 14,
+      "recent_downloads": 774,
+      "url": "https://hex.pm/packages/nerves_toolchain_x86_64_nerves_linux_gnu"
+    },
+    {
+      "name": "nerves_toolchain_riscv64_nerves_linux_musl",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:54Z",
+      "stable_version": "15.3.1",
+      "releases": 9,
+      "recent_downloads": 429,
+      "url": "https://hex.pm/packages/nerves_toolchain_riscv64_nerves_linux_musl"
+    },
+    {
+      "name": "nerves_toolchain_riscv64_nerves_linux_gnu",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:51Z",
+      "stable_version": "15.3.1",
+      "releases": 9,
+      "recent_downloads": 7456,
+      "url": "https://hex.pm/packages/nerves_toolchain_riscv64_nerves_linux_gnu"
+    },
+    {
+      "name": "nerves_toolchain_mipsel_nerves_linux_musl",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:47Z",
+      "stable_version": "15.3.1",
+      "releases": 14,
+      "recent_downloads": 474,
+      "url": "https://hex.pm/packages/nerves_toolchain_mipsel_nerves_linux_musl"
+    },
+    {
+      "name": "nerves_toolchain_i586_nerves_linux_gnu",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:43Z",
+      "stable_version": "15.3.1",
+      "releases": 14,
+      "recent_downloads": 446,
+      "url": "https://hex.pm/packages/nerves_toolchain_i586_nerves_linux_gnu"
+    },
+    {
+      "name": "nerves_toolchain_armv7_nerves_linux_musleabihf",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:40Z",
+      "stable_version": "15.3.1",
+      "releases": 8,
+      "recent_downloads": 304,
+      "url": "https://hex.pm/packages/nerves_toolchain_armv7_nerves_linux_musleabihf"
+    },
+    {
+      "name": "nerves_toolchain_armv7_nerves_linux_gnueabihf",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:37Z",
+      "stable_version": "15.3.1",
+      "releases": 14,
+      "recent_downloads": 20613,
+      "url": "https://hex.pm/packages/nerves_toolchain_armv7_nerves_linux_gnueabihf"
+    },
+    {
+      "name": "nerves_toolchain_armv6_nerves_linux_gnueabihf",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:34Z",
+      "stable_version": "15.3.1",
+      "releases": 13,
+      "recent_downloads": 10481,
+      "url": "https://hex.pm/packages/nerves_toolchain_armv6_nerves_linux_gnueabihf"
+    },
+    {
+      "name": "nerves_toolchain_armv5_nerves_linux_musleabi",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:31Z",
+      "stable_version": "15.3.1",
+      "releases": 14,
+      "recent_downloads": 443,
+      "url": "https://hex.pm/packages/nerves_toolchain_armv5_nerves_linux_musleabi"
+    },
+    {
+      "name": "nerves_toolchain_aarch64_nerves_linux_musl",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:27Z",
+      "stable_version": "15.3.1",
+      "releases": 8,
+      "recent_downloads": 300,
+      "url": "https://hex.pm/packages/nerves_toolchain_aarch64_nerves_linux_musl"
+    },
+    {
+      "name": "nerves_toolchain_aarch64_nerves_linux_gnu",
+      "version": "15.3.1",
+      "released_at": "2026-08-28T18:03:23Z",
+      "stable_version": "15.3.1",
+      "releases": 14,
+      "recent_downloads": 24398,
+      "url": "https://hex.pm/packages/nerves_toolchain_aarch64_nerves_linux_gnu"
+    },
+    {
+      "name": "atecc508a",
+      "version": "1.5.0",
+      "released_at": "2026-08-05T18:57:54Z",
+      "stable_version": "1.5.0",
+      "releases": 18,
+      "recent_downloads": 12016,
+      "url": "https://hex.pm/packages/atecc508a"
+    },
+    {
+      "name": "egd_text_panel",
+      "version": "0.1.2",
+      "released_at": "2026-08-05T18:30:19Z",
+      "stable_version": "0.1.2",
+      "releases": 3,
+      "recent_downloads": 1156,
+      "url": "https://hex.pm/packages/egd_text_panel"
+    },
+    {
+      "name": "nerves_system_linter",
+      "version": "0.4.2",
+      "released_at": "2026-08-02T15:25:49Z",
+      "stable_version": "0.4.2",
+      "releases": 9,
+      "recent_downloads": 12115,
+      "url": "https://hex.pm/packages/nerves_system_linter"
+    },
+    {
+      "name": "pinout",
+      "version": "0.1.6",
+      "released_at": "2026-07-22T17:56:02Z",
+      "stable_version": "0.1.6",
+      "releases": 7,
+      "recent_downloads": 3419,
+      "url": "https://hex.pm/packages/pinout"
+    },
+    {
+      "name": "vintage_net_qmi",
+      "version": "0.4.5",
+      "released_at": "2026-07-09T20:47:04Z",
+      "stable_version": "0.4.5",
+      "releases": 22,
+      "recent_downloads": 4302,
+      "url": "https://hex.pm/packages/vintage_net_qmi"
+    },
+    {
+      "name": "nerves_system_npi_imx6ull",
+      "version": "0.22.0",
+      "released_at": "2026-06-28T13:18:07Z",
+      "stable_version": "0.22.0",
+      "releases": 59,
+      "recent_downloads": 3533,
+      "url": "https://hex.pm/packages/nerves_system_npi_imx6ull"
+    },
+    {
+      "name": "nerves_system_grisp2",
+      "version": "0.18.0",
+      "released_at": "2026-06-28T13:18:02Z",
+      "stable_version": "0.18.0",
+      "releases": 43,
+      "recent_downloads": 3228,
+      "url": "https://hex.pm/packages/nerves_system_grisp2"
+    },
+    {
+      "name": "nerves_system_osd32mp1",
+      "version": "0.25.0",
+      "released_at": "2026-06-28T13:17:58Z",
+      "stable_version": "0.25.0",
+      "releases": 61,
+      "recent_downloads": 3901,
+      "url": "https://hex.pm/packages/nerves_system_osd32mp1"
+    },
+    {
+      "name": "nerves_key_pkcs11",
+      "version": "1.3.1",
+      "released_at": "2026-06-25T15:39:20Z",
+      "stable_version": "1.3.1",
+      "releases": 14,
+      "recent_downloads": 11301,
+      "url": "https://hex.pm/packages/nerves_key_pkcs11"
+    },
+    {
+      "name": "toolshed",
+      "version": "0.5.0",
+      "released_at": "2026-06-07T20:12:45Z",
+      "stable_version": "0.5.0",
+      "releases": 35,
+      "recent_downloads": 27183,
+      "url": "https://hex.pm/packages/toolshed"
+    },
+    {
+      "name": "nerves_runtime",
+      "version": "0.13.13",
+      "released_at": "2026-06-07T16:02:29Z",
+      "stable_version": "0.13.13",
+      "releases": 59,
+      "recent_downloads": 32171,
+      "url": "https://hex.pm/packages/nerves_runtime"
+    },
+    {
+      "name": "vintage_net_mobile",
+      "version": "0.12.0",
+      "released_at": "2026-06-07T14:36:50Z",
+      "stable_version": "0.12.0",
+      "releases": 23,
+      "recent_downloads": 6199,
+      "url": "https://hex.pm/packages/vintage_net_mobile"
+    },
+    {
+      "name": "zoneinfo",
+      "version": "0.1.9",
+      "released_at": "2026-06-05T22:24:23Z",
+      "stable_version": "0.1.9",
+      "releases": 10,
+      "recent_downloads": 22209,
+      "url": "https://hex.pm/packages/zoneinfo"
+    },
+    {
+      "name": "nerves_pack",
+      "version": "0.7.2",
+      "released_at": "2026-06-05T21:49:25Z",
+      "stable_version": "0.7.2",
+      "releases": 17,
+      "recent_downloads": 18952,
+      "url": "https://hex.pm/packages/nerves_pack"
+    },
+    {
+      "name": "alarmist",
+      "version": "0.4.2",
+      "released_at": "2026-06-02T20:16:56Z",
+      "stable_version": "0.4.2",
+      "releases": 10,
+      "recent_downloads": 8500,
+      "url": "https://hex.pm/packages/alarmist"
+    },
+    {
+      "name": "vintage_net_direct",
+      "version": "0.10.8",
+      "released_at": "2026-05-31T00:17:20Z",
+      "stable_version": "0.10.8",
+      "releases": 12,
+      "recent_downloads": 19882,
+      "url": "https://hex.pm/packages/vintage_net_direct"
+    },
+    {
+      "name": "one_dhcpd",
+      "version": "3.0.0",
+      "released_at": "2026-05-30T18:57:20Z",
+      "stable_version": "3.0.0",
+      "releases": 13,
+      "recent_downloads": 20271,
+      "url": "https://hex.pm/packages/one_dhcpd"
+    },
+    {
+      "name": "property_table",
+      "version": "0.3.4",
+      "released_at": "2026-05-15T15:01:08Z",
+      "stable_version": "0.3.4",
+      "releases": 13,
+      "recent_downloads": 57579,
+      "url": "https://hex.pm/packages/property_table"
+    },
+    {
+      "name": "tablet",
+      "version": "0.3.3",
+      "released_at": "2026-05-14T01:38:49Z",
+      "stable_version": "0.3.3",
+      "releases": 6,
+      "recent_downloads": 38770,
+      "url": "https://hex.pm/packages/tablet"
+    },
+    {
+      "name": "interactive_cmd",
+      "version": "0.1.4",
+      "released_at": "2026-04-21T03:07:04Z",
+      "stable_version": "0.1.4",
+      "releases": 5,
+      "recent_downloads": 32499,
+      "url": "https://hex.pm/packages/interactive_cmd"
+    },
+    {
+      "name": "nerves_logging",
+      "version": "0.2.4",
+      "released_at": "2026-02-03T01:49:00Z",
+      "stable_version": "0.2.4",
+      "releases": 7,
+      "recent_downloads": 29523,
+      "url": "https://hex.pm/packages/nerves_logging"
+    },
+    {
+      "name": "ramoops_logger",
+      "version": "0.4.0",
+      "released_at": "2025-12-06T02:09:27Z",
+      "stable_version": "0.4.0",
+      "releases": 4,
+      "recent_downloads": 4370,
+      "url": "https://hex.pm/packages/ramoops_logger"
+    },
+    {
+      "name": "nerves_key",
+      "version": "1.3.0",
+      "released_at": "2025-08-25T14:11:16Z",
+      "stable_version": "1.3.0",
+      "releases": 18,
+      "recent_downloads": 10713,
+      "url": "https://hex.pm/packages/nerves_key"
+    },
+    {
+      "name": "shoehorn",
+      "version": "0.9.3",
+      "released_at": "2025-05-28T19:12:06Z",
+      "stable_version": "0.9.3",
+      "releases": 12,
+      "recent_downloads": 24549,
+      "url": "https://hex.pm/packages/shoehorn"
+    },
+    {
+      "name": "circuits_sim",
+      "version": "0.1.2",
+      "released_at": "2025-02-09T01:48:21Z",
+      "stable_version": "0.1.2",
+      "releases": 3,
+      "recent_downloads": 3545,
+      "url": "https://hex.pm/packages/circuits_sim"
+    },
+    {
+      "name": "nerves_hub_cli",
+      "version": "2.1.0",
+      "released_at": "2025-01-15T01:41:11Z",
+      "stable_version": "2.1.0",
+      "releases": 25,
+      "recent_downloads": 7768,
+      "url": "https://hex.pm/packages/nerves_hub_cli"
+    },
+    {
+      "name": "nerves_toolchain_ctng",
+      "version": "1.11.0",
+      "released_at": "2024-08-26T02:02:02Z",
+      "stable_version": "1.11.0",
+      "releases": 35,
+      "recent_downloads": 18923,
+      "url": "https://hex.pm/packages/nerves_toolchain_ctng"
+    },
+    {
+      "name": "nerves_time_rtc_ds3231",
+      "version": "0.1.3",
+      "released_at": "2024-06-26T21:40:41Z",
+      "stable_version": "0.1.3",
+      "releases": 4,
+      "recent_downloads": 1256,
+      "url": "https://hex.pm/packages/nerves_time_rtc_ds3231"
+    },
+    {
+      "name": "vintage_net_wizard",
+      "version": "0.4.17",
+      "released_at": "2024-06-05T23:25:04Z",
+      "stable_version": "0.4.17",
+      "releases": 32,
+      "recent_downloads": 3973,
+      "url": "https://hex.pm/packages/vintage_net_wizard"
+    },
+    {
+      "name": "vintage_net_wireguard",
+      "version": "0.2.0",
+      "released_at": "2023-12-27T01:26:38Z",
+      "stable_version": "0.2.0",
+      "releases": 2,
+      "recent_downloads": 659,
+      "url": "https://hex.pm/packages/vintage_net_wireguard"
+    },
+    {
+      "name": "bmp280",
+      "version": "0.2.13",
+      "released_at": "2023-12-19T04:31:50Z",
+      "stable_version": "0.2.13",
+      "releases": 16,
+      "recent_downloads": 3255,
+      "url": "https://hex.pm/packages/bmp280"
+    },
+    {
+      "name": "input_event",
+      "version": "1.4.2",
+      "released_at": "2023-10-19T23:18:08Z",
+      "stable_version": "1.4.2",
+      "releases": 15,
+      "recent_downloads": 13986,
+      "url": "https://hex.pm/packages/input_event"
+    },
+    {
+      "name": "vintage_net_bridge",
+      "version": "0.10.3",
+      "released_at": "2023-10-06T23:08:34Z",
+      "stable_version": "0.10.3",
+      "releases": 6,
+      "recent_downloads": 696,
+      "url": "https://hex.pm/packages/vintage_net_bridge"
+    },
+    {
+      "name": "intel_hex",
+      "version": "0.2.1",
+      "released_at": "2023-10-05T16:08:00Z",
+      "stable_version": "0.2.1",
+      "releases": 3,
+      "recent_downloads": 209,
+      "url": "https://hex.pm/packages/intel_hex"
+    },
+    {
+      "name": "vintage_net_ethernet",
+      "version": "0.11.2",
+      "released_at": "2023-06-10T16:08:23Z",
+      "stable_version": "0.11.2",
+      "releases": 10,
+      "recent_downloads": 23712,
+      "url": "https://hex.pm/packages/vintage_net_ethernet"
+    },
+    {
+      "name": "nerves_time_rtc_abracon",
+      "version": "0.3.0",
+      "released_at": "2022-09-14T20:25:41Z",
+      "stable_version": "0.3.0",
+      "releases": 5,
+      "recent_downloads": 561,
+      "url": "https://hex.pm/packages/nerves_time_rtc_abracon"
+    }
+  ]
+}

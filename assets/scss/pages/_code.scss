@@ -30,6 +30,17 @@
     a { color: inherit; text-decoration: underline 1px; text-underline-offset: 3px; text-decoration-color: var(--rule-2); }
     a:hover { color: var(--blue); text-decoration-color: currentColor; }
   }
+  &__activity {
+    max-width: 560px;
+    padding-left: 12px;
+    border-left: 3px solid var(--blue);
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.5;
+    strong { color: var(--ink); }
+    a { color: inherit; text-decoration: underline 1px; text-underline-offset: 3px; text-decoration-color: var(--rule-2); }
+    a:hover { color: var(--blue); text-decoration-color: currentColor; }
+  }
   &__compat { align-self: flex-start; }
   @include below($compact) {
     &__inner { flex-direction: column; align-items: flex-start; gap: 40px; }
