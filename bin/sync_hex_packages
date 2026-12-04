@@ -5,6 +5,14 @@ Looks up every package listed in hex_packages.txt on Hex.pm and writes
 data/hex.json: the latest release and its publishing date for each package,
 plus a summary of how much has been released lately.
 
+With a GitHub token in GITHUB_TOKEN or GH_TOKEN it also finds who wrote the
+commits between the previous release and the latest one (by comparing the two
+version tags on GitHub, bots left out) and saves their avatars to
+static/img/hex-authors. Without a token the authors already in data/hex.json
+are kept for packages whose latest version has not changed.
+
+    GITHUB_TOKEN=$(gh auth token) ./bin/sync_hex_packages
+
 The site reads data/hex.json as `hugo.Data.hex`. The deploy workflow runs this
 before every build, and once a day on a schedule, so the committed file is only
 the fallback for local builds and for when Hex.pm cannot be reached.
@@ -33,6 +41,8 @@ end
 
 list = Path.join(File.cwd!(), "hex_packages.txt")
 out = Path.join(File.cwd!(), "data/hex.json")
+avatars = Path.join(File.cwd!(), "static/img/hex-authors")
+token = System.get_env("GITHUB_TOKEN") || System.get_env("GH_TOKEN")
 
 unless File.regular?(list) do
   fail.("sync_hex_packages must be run from the repo root (i.e. ./bin/sync_hex_packages)")
@@ -72,9 +82,29 @@ fetch = fn name ->
       # the newest release by date, which is not always the highest version
       latest = Enum.max_by(releases, &parse_time.(&1["inserted_at"]), DateTime)
 
+      # the release before it in version order: the newest by date can be a
+      # patch to an old line, published right after a pre-release of the next
+      previous =
+        releases
+        |> Enum.map(& &1["version"])
+        |> Enum.filter(&(Version.compare(&1, latest["version"]) == :lt))
+        |> Enum.max(Version, fn -> nil end)
+
+      repo =
+        Enum.find_value(get_in(body, ["meta", "links"]) || %{}, fn {label, url} ->
+          with "github" <- String.downcase(label),
+               [_, repo] <- Regex.run(~r{github\.com/([^/]+/[^/#?]+?)(?:\.git)?(?:[/#?]|$)}, url) do
+            repo
+          else
+            _ -> nil
+          end
+        end)
+
       {:ok,
        %{
          name: name,
+         repo: repo,
+         previous_version: previous,
          version: latest["version"],
          released_at: latest["inserted_at"] |> parse_time.() |> DateTime.truncate(:second),
          stable_version: body["latest_stable_version"],
@@ -98,6 +128,133 @@ case for {:error, message} <- results, do: message do
 end
 
 packages = for {:ok, package} <- results, do: package
+
+# ---------------------------------------------------------------- authors, from GitHub
+
+github =
+  Req.new(
+    base_url: "https://api.github.com",
+    headers: [accept: "application/vnd.github+json", user_agent: "nerves-project.org hex sync"],
+    auth: token && {:bearer, token},
+    retry_log_level: false
+  )
+
+# People with a GitHub account who authored a commit in the range, most commits first.
+people = fn commits ->
+  commits
+  |> Enum.map(& &1["author"])
+  |> Enum.filter(&(is_map(&1) and &1["type"] == "User"))
+  |> Enum.frequencies_by(&{&1["login"], &1["id"]})
+  |> Enum.sort_by(fn {{login, _id}, count} -> {-count, login} end)
+  |> Enum.map(fn {{login, id}, _count} -> %{login: login, id: id} end)
+end
+
+# Releases are tagged v1.2.3 almost everywhere; a few repos leave out the v.
+# A package with a single release has nothing to compare, so it gets the commits up to its tag.
+authors_from_github = fn package ->
+  attempts =
+    for prefix <- ["v", ""] do
+      case package.previous_version do
+        nil ->
+          {"/repos/#{package.repo}/commits", [sha: prefix <> package.version, per_page: 100], & &1}
+
+        previous ->
+          {"/repos/#{package.repo}/compare/#{prefix}#{previous}...#{prefix}#{package.version}",
+           [per_page: 100], & &1["commits"]}
+      end
+    end
+
+  Enum.find_value(attempts, [], fn {url, params, commits} ->
+    case Req.get(github, url: url, params: params) do
+      {:ok, %{status: 200, body: body}} -> people.(commits.(body))
+      _ -> nil
+    end
+  end)
+end
+
+known =
+  with {:ok, json} <- File.read(out), {:ok, %{"packages" => rows}} <- Jason.decode(json) do
+    for %{"name" => name, "version" => version, "authors" => authors} <- rows, into: %{} do
+      {{name, version}, authors}
+    end
+  else
+    _ -> %{}
+  end
+
+if token == nil do
+  IO.puts(:stderr, "No GITHUB_TOKEN or GH_TOKEN: keeping the authors already in data/hex.json")
+end
+
+# The toolchains share a repo and its tags, so the same range is only asked for once.
+{packages, _ranges} =
+  Enum.map_reduce(packages, %{}, fn package, ranges ->
+    range = {package.repo, package.previous_version, package.version}
+
+    cond do
+      token == nil or package.repo == nil ->
+        kept =
+          for %{"login" => login, "avatar" => avatar} <-
+                Map.get(known, {package.name, package.version}, []) do
+            %{login: login, avatar: avatar}
+          end
+
+        {Map.put(package, :authors, kept), ranges}
+
+      Map.has_key?(ranges, range) ->
+        {Map.put(package, :authors, ranges[range]), ranges}
+
+      true ->
+        authors = authors_from_github.(package)
+        {Map.put(package, :authors, authors), Map.put(ranges, range, authors)}
+    end
+  end)
+
+# Avatars are served from the site: one small file per person, and the ones nobody needs any more go.
+packages =
+  if token && !opts[:dry_run] do
+    File.mkdir_p!(avatars)
+
+    files =
+      for %{login: login, id: id} <- packages |> Enum.flat_map(& &1.authors) |> Enum.uniq(), into: %{} do
+        file =
+          case Req.get(url: "https://avatars.githubusercontent.com/u/#{id}", params: [s: 64], retry_log_level: false) do
+            {:ok, %{status: 200, body: image} = response} when is_binary(image) ->
+              extension =
+                case Req.Response.get_header(response, "content-type") do
+                  ["image/png" <> _] -> "png"
+                  ["image/gif" <> _] -> "gif"
+                  ["image/webp" <> _] -> "webp"
+                  _ -> "jpg"
+                end
+
+              file = "#{login}.#{extension}"
+              File.write!(Path.join(avatars, file), image)
+              file
+
+            _ ->
+              nil
+          end
+
+        {login, file}
+      end
+
+    for file <- File.ls!(avatars), file not in Map.values(files), do: File.rm!(Path.join(avatars, file))
+
+    for package <- packages do
+      authors =
+        for %{login: login} <- package.authors, files[login] do
+          %{login: login, avatar: "img/hex-authors/#{files[login]}"}
+        end
+
+      %{package | authors: authors}
+    end
+  else
+    for package <- packages do
+      %{package | authors: Enum.map(package.authors, &Map.put_new(&1, :avatar, nil))}
+    end
+  end
+
+# ---------------------------------------------------------------- data/hex.json
 now = DateTime.utc_now() |> DateTime.truncate(:second)
 since = fn days -> DateTime.add(now, -days * 86_400, :second) end
 after? = fn time, days -> DateTime.compare(time, since.(days)) == :gt end
@@ -121,7 +278,16 @@ package_row = fn package ->
     stable_version: package.stable_version,
     releases: length(package.releases),
     recent_downloads: package.recent_downloads,
-    url: "https://hex.pm/packages/#{package.name}"
+    url: "https://hex.pm/packages/#{package.name}",
+    # who wrote the commits since the previous release
+    authors:
+      for author <- package.authors do
+        Jason.OrderedObject.new(
+          login: author.login,
+          avatar: author.avatar,
+          url: "https://github.com/#{author.login}"
+        )
+      end
   )
 end
 

@@ -28,12 +28,27 @@
   }
 }
 .release-pill {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 3px 9px;
   border: 1px solid var(--rule);
   border-radius: 999px;
   font: 500 11px/14px var(--mono);
   color: var(--muted);
+  // who wrote the commits in the release: up to three faces, overlapping
+  &:has(.release-pill__faces) { padding-left: 4px; }
+  &__faces {
+    display: flex;
+    img {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--paper-deep);
+      box-shadow: 0 0 0 1px var(--paper);
+      & + img { margin-left: -4px; }
+    }
+  }
   &__name { color: var(--ink); }
   &__version { color: var(--blue); }
   &:hover { text-decoration: none; border-color: var(--blue); background: #fff8; }
