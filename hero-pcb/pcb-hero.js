@@ -44,14 +44,16 @@ export const DEFAULT_EXTRAS = {
     { name: 'Elixir Circuits', text: 'GPIO, SPI, I2C, UART, the usual suspects', part: 'U15', image: 'logos/elixir-circuits.png', accent: '#6b5487' },
   ],
   // technology slots, on the layer named by its copper (board mm; size is x by y)
+  // (the plate above covers the far part of a plate in focus, about y < 20 right of x = 25:
+  // a slot there shows through the faded plate but cannot be pointed at)
   slots: [
     { layer: 'In1.Cu', name: 'VintageNet', text: 'Networking APIs from Elixir', at: [10, 44], size: [10, 4.2] },
     { layer: 'In1.Cu', name: 'RingLogger', text: 'Flash-safe, memory-resilient logging', at: [22.5, 44], size: [10, 4.2] },
     { layer: 'In1.Cu', name: 'fwup', text: 'A/B updates and recovery', at: [35, 44], size: [10, 4.2] },
     { layer: 'In1.Cu', name: 'Nerves Heart', text: 'Watchdog for Erlang itself', at: [74.5, 40], size: [4.2, 9] },
     { layer: 'In1.Cu', name: 'Watchdog', text: 'Integrate heart with your hardware watchdog', at: [74.5, 29.5], size: [4.2, 9] },
-    { layer: 'In1.Cu', name: 'KV store', text: 'Critical information, kept sanely', at: [74.5, 19], size: [4.2, 9] },
-    { layer: 'In1.Cu', name: 'PubSub', text: 'Convenience without infrastructure', at: [74.5, 9.5], size: [4.2, 9] },
+    { layer: 'In1.Cu', name: 'KV store', text: 'Critical information, kept sanely', at: [47.5, 44], size: [10, 4.2] },
+    { layer: 'In1.Cu', name: 'PubSub', text: 'Convenience without infrastructure', at: [60, 44], size: [10, 4.2] },
     { layer: 'In2.Cu', name: 'SquashFS/EroFS', text: 'Read-only root filesystem', at: [12, 43], size: [11, 4.2] },
     { layer: 'In2.Cu', name: 'Data partition', text: 'Separate data and system', at: [25, 43], size: [11, 4.2] },
     { layer: 'In2.Cu', name: 'A/B partitions', text: 'Safe updates', at: [38, 43], size: [11, 4.2] },
@@ -1490,14 +1492,17 @@ export async function mountPcbHero(root, opts = {}) {
       }
       return false;
     };
-    // The plates are tested where they sit with the stack open and nothing in focus, whatever is
-    // in focus now. Focusing a plate moves it and the ones below it; were they tested where they
-    // are, a pointer lying still could be over one plate before the move and another after it,
-    // and the two would take turns.
-    for (let i = N - 1; i >= 0; i--) if (hits(targetY(i, -1, true))) return i;
-    // below those places, the plate in focus is still pointed at where it has dropped to
+    // Focusing a plate moves it and the ones below it. Were every plate tested where it is, a
+    // pointer lying still could be over one plate before the move and another after it, and the
+    // two would take turns. So the plate in focus is tested where it has dropped to, all of what
+    // shows of it, and the rest where they sit with the stack open and nothing in focus: a
+    // change of focus then lands on a plate that the next test finds again.
     const held = state.pointerFocus;
-    return held >= 0 && hits(targetY(held, held, true)) ? held : -1;
+    for (let i = N - 1; i >= 0; i--) {
+      if (i === held && hits(targetY(i, i, true))) return i;
+      if (hits(targetY(i, -1, true))) return i;
+    }
+    return -1;
   }
 
   root.addEventListener('pointerenter', () => { state.hover = true; });
