@@ -6,6 +6,10 @@ on:
     branches:
       - main  # Set a branch to deploy
   pull_request:
+  schedule:
+    # Daily, so the release activity from Hex.pm (data/hex.json) stays current
+    - cron: "23 5 * * *"
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -36,6 +40,20 @@ jobs:
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: ${{ fromJSON(steps.versions.outputs.hugo).version }}
+
+      # Refreshes data/hex.json for this build only; nothing is committed.
+      # If Hex.pm cannot be reached the build uses the committed copy.
+      - name: Setup Elixir
+        if: github.event_name != 'pull_request'
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+
+      - name: Fetch release activity from Hex.pm
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        run: ./bin/sync_hex_packages
 
       - name: Build
         run: hugo --minify

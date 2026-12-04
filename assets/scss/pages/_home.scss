@@ -2,6 +2,43 @@
 
 // ---------------------------------------------------------------- hero
 
+// One clipped line of the newest Hex.pm releases between the nav and the hero, fading out to the right.
+.home-releases {
+  position: relative;
+  z-index: 4;
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    -webkit-mask-image: linear-gradient(to right, #000 55%, transparent);
+    mask-image: linear-gradient(to right, #000 55%, transparent);
+    > li { flex-shrink: 0; }
+  }
+  &__label {
+    padding-right: 4px;
+    font: 600 11px/22px var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  @include below($mobile) {
+    &__label { display: none; }
+  }
+}
+.release-pill {
+  display: block;
+  padding: 3px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font: 500 11px/14px var(--mono);
+  color: var(--muted);
+  &__name { color: var(--ink); }
+  &__version { color: var(--blue); }
+  &:hover { text-decoration: none; border-color: var(--blue); background: #fff8; }
+}
+
 .home-hero {
   position: relative;
   min-height: 760px;

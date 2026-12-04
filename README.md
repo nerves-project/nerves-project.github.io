@@ -29,6 +29,23 @@ use it rather than running `hugo server` directly.
 
 Visit [localhost:1313](http://localhost:1313).
 
+## Release activity from Hex.pm
+
+`hex_packages.txt` lists the Nerves packages on Hex.pm that we track, one per
+line. `bin/sync_hex_packages` looks each of them up and writes `data/hex.json`:
+the latest version and publishing date per package, and a summary (releases and
+packages released in the last 30, 90 and 365 days) that templates read as
+`hugo.Data.hex`. The Code page shows a line from it.
+
+The `github pages` workflow runs the script before each deploy and once a day
+on a schedule, without committing the result. The committed `data/hex.json` is
+what local builds, pull request builds and a build that cannot reach Hex.pm
+use. To refresh it:
+
+```sh
+./bin/sync_hex_packages
+```
+
 ## Adding to the newsletter archive
 
 The `Newsletter sync` workflow runs every Friday and opens a pull request with

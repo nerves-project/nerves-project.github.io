@@ -1,0 +1,159 @@
+#! /usr/bin/env elixir
+
+usage = """
+Looks up every package listed in hex_packages.txt on Hex.pm and writes
+data/hex.json: the latest release and its publishing date for each package,
+plus a summary of how much has been released lately.
+
+The site reads data/hex.json as `hugo.Data.hex`. The deploy workflow runs this
+before every build, and once a day on a schedule, so the committed file is only
+the fallback for local builds and for when Hex.pm cannot be reached.
+
+Nothing is written unless every package is found.
+
+./bin/sync_hex_packages [--dry-run]
+"""
+
+Mix.install([
+  {:req, "~> 0.5"},
+  {:jason, "~> 1.4"}
+])
+
+{opts, _} = OptionParser.parse!(System.argv(), strict: [dry_run: :boolean, help: :boolean])
+
+if opts[:help] do
+  IO.puts(usage)
+  System.halt(0)
+end
+
+fail = fn message ->
+  IO.puts(:stderr, [IO.ANSI.red(), message, IO.ANSI.default_color()])
+  System.halt(1)
+end
+
+list = Path.join(File.cwd!(), "hex_packages.txt")
+out = Path.join(File.cwd!(), "data/hex.json")
+
+unless File.regular?(list) do
+  fail.("sync_hex_packages must be run from the repo root (i.e. ./bin/sync_hex_packages)")
+end
+
+names =
+  list
+  |> File.read!()
+  |> String.split("\n")
+  |> Enum.map(&String.trim/1)
+  |> Enum.reject(&(&1 == "" or String.starts_with?(&1, "#")))
+  |> Enum.uniq()
+
+# Hex.pm allows 100 unauthenticated requests a minute per IP. One request per
+# package, spaced out, and a long wait before retrying a 429.
+req =
+  Req.new(
+    base_url: "https://hex.pm/api",
+    headers: [accept: "application/json", user_agent: "nerves-project.org hex sync"],
+    retry: :transient,
+    max_retries: 4,
+    retry_delay: fn _attempt -> 20_000 end,
+    retry_log_level: false
+  )
+
+parse_time = fn iso ->
+  {:ok, time, _} = DateTime.from_iso8601(iso)
+  time
+end
+
+fetch = fn name ->
+  Process.sleep(300)
+
+  case Req.get(req, url: "/packages/#{name}") do
+    {:ok, %{status: 200, body: %{"releases" => [_ | _] = releases} = body}} ->
+      released = Enum.map(releases, &parse_time.(&1["inserted_at"]))
+      # the newest release by date, which is not always the highest version
+      latest = Enum.max_by(releases, &parse_time.(&1["inserted_at"]), DateTime)
+
+      {:ok,
+       %{
+         name: name,
+         version: latest["version"],
+         released_at: latest["inserted_at"] |> parse_time.() |> DateTime.truncate(:second),
+         stable_version: body["latest_stable_version"],
+         releases: released,
+         recent_downloads: get_in(body, ["downloads", "recent"]) || 0
+       }}
+
+    {:ok, %{status: status}} ->
+      {:error, "#{name}: Hex.pm answered #{status}"}
+
+    {:error, error} ->
+      {:error, "#{name}: #{Exception.message(error)}"}
+  end
+end
+
+results = Enum.map(names, fetch)
+
+case for {:error, message} <- results, do: message do
+  [] -> :ok
+  errors -> fail.(Enum.join(["Nothing written." | errors], "\n"))
+end
+
+packages = for {:ok, package} <- results, do: package
+now = DateTime.utc_now() |> DateTime.truncate(:second)
+since = fn days -> DateTime.add(now, -days * 86_400, :second) end
+after? = fn time, days -> DateTime.compare(time, since.(days)) == :gt end
+
+# packages: how many had at least one release in the window
+# releases: how many releases the whole list had in the window
+window = fn days ->
+  Jason.OrderedObject.new(
+    packages: Enum.count(packages, &after?.(&1.released_at, days)),
+    releases: packages |> Enum.flat_map(& &1.releases) |> Enum.count(&after?.(&1, days))
+  )
+end
+
+newest = Enum.max_by(packages, & &1.released_at, DateTime)
+
+package_row = fn package ->
+  Jason.OrderedObject.new(
+    name: package.name,
+    version: package.version,
+    released_at: DateTime.to_iso8601(package.released_at),
+    stable_version: package.stable_version,
+    releases: length(package.releases),
+    recent_downloads: package.recent_downloads,
+    url: "https://hex.pm/packages/#{package.name}"
+  )
+end
+
+data =
+  Jason.OrderedObject.new(
+    generated_at: DateTime.to_iso8601(now),
+    summary:
+      Jason.OrderedObject.new(
+        packages: length(packages),
+        releases: packages |> Enum.map(&length(&1.releases)) |> Enum.sum(),
+        last_30_days: window.(30),
+        last_90_days: window.(90),
+        last_365_days: window.(365),
+        latest: package_row.(newest)
+      ),
+    # newest release first
+    packages:
+      packages
+      |> Enum.sort_by(&{DateTime.to_unix(&1.released_at) * -1, &1.name})
+      |> Enum.map(package_row)
+  )
+
+json = Jason.encode!(data, pretty: true) <> "\n"
+
+if opts[:dry_run] do
+  IO.puts(json)
+else
+  File.write!(out, json)
+  summary = data[:summary]
+
+  IO.puts(
+    "#{summary[:packages]} packages, #{summary[:last_30_days][:releases]} releases in the last 30 days, " <>
+      "newest: #{newest.name} #{newest.version} (#{Date.to_iso8601(newest.released_at)})"
+  )
+end

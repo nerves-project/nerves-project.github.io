@@ -9,6 +9,15 @@
       <span class="eyebrow">{{ $p.eyebrow }}</span>
       <h1 class="display code-head__title">{{ $p.heading | safeHTML }}</h1>
       <div class="lede code-head__lede">{{ $p.lede | markdownify }}</div>
+      {{/* release activity on Hex.pm, from data/hex.json (bin/sync_hex_packages) */}}
+      {{ with hugo.Data.hex }}
+      {{ $s := .summary }}
+      <p class="code-head__activity">
+        <strong>{{ $s.last_30_days.releases }} releases</strong> across {{ $s.last_30_days.packages }} of {{ $s.packages }} packages on Hex.pm in the last 30 days.
+        Latest: <a href="{{ $s.latest.url }}">{{ $s.latest.name }} {{ $s.latest.version }}</a>,
+        <time datetime="{{ $s.latest.released_at }}">{{ time.Format "January 2" $s.latest.released_at }}</time>.
+      </p>
+      {{ end }}
       {{ with $p.compat }}<a class="arrow-link code-head__compat" href="{{ .url }}">{{ .text }} {{ partial "ui/icon" (dict "name" "arrow" "size" 16) }}</a>{{ end }}
     </div>
 
