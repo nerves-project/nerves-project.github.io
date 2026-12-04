@@ -53,6 +53,9 @@ jobs:
       - name: Fetch release activity from Hex.pm
         if: github.event_name != 'pull_request'
         continue-on-error: true
+        env:
+          # to read who wrote the commits in each release, from public repos
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./bin/sync_hex_packages
 
       - name: Build

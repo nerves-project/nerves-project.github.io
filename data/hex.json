@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T16:27:47Z",
+  "generated_at": "2026-12-04T16:49:27Z",
   "summary": {
     "packages": 91,
     "releases": 2945,
@@ -22,7 +22,14 @@
       "stable_version": "2.2.5",
       "releases": 123,
       "recent_downloads": 10125,
-      "url": "https://hex.pm/packages/nerves_system_rpi2"
+      "url": "https://hex.pm/packages/nerves_system_rpi2",
+      "authors": [
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     }
   },
   "packages": [
@@ -33,7 +40,14 @@
       "stable_version": "2.2.5",
       "releases": 123,
       "recent_downloads": 10125,
-      "url": "https://hex.pm/packages/nerves_system_rpi2"
+      "url": "https://hex.pm/packages/nerves_system_rpi2",
+      "authors": [
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     },
     {
       "name": "nerves_system_rpi",
@@ -42,7 +56,14 @@
       "stable_version": "2.2.5",
       "releases": 125,
       "recent_downloads": 10141,
-      "url": "https://hex.pm/packages/nerves_system_rpi"
+      "url": "https://hex.pm/packages/nerves_system_rpi",
+      "authors": [
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     },
     {
       "name": "nerves_system_qemu_aarch64",
@@ -51,7 +72,14 @@
       "stable_version": "0.5.5",
       "releases": 18,
       "recent_downloads": 4644,
-      "url": "https://hex.pm/packages/nerves_system_qemu_aarch64"
+      "url": "https://hex.pm/packages/nerves_system_qemu_aarch64",
+      "authors": [
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     },
     {
       "name": "nerves_system_vultr",
@@ -60,7 +88,14 @@
       "stable_version": "0.32.5",
       "releases": 88,
       "recent_downloads": 2407,
-      "url": "https://hex.pm/packages/nerves_system_vultr"
+      "url": "https://hex.pm/packages/nerves_system_vultr",
+      "authors": [
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     },
     {
       "name": "nerves_system_x86_64",
@@ -69,7 +104,14 @@
       "stable_version": "1.35.5",
       "releases": 106,
       "recent_downloads": 10711,
-      "url": "https://hex.pm/packages/nerves_system_x86_64"
+      "url": "https://hex.pm/packages/nerves_system_x86_64",
+      "authors": [
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     },
     {
       "name": "nerves",
@@ -78,7 +120,14 @@
       "stable_version": "1.15.2",
       "releases": 128,
       "recent_downloads": 50291,
-      "url": "https://hex.pm/packages/nerves"
+      "url": "https://hex.pm/packages/nerves",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_rpi0_2",
@@ -87,7 +136,14 @@
       "stable_version": "2.2.4",
       "releases": 39,
       "recent_downloads": 8327,
-      "url": "https://hex.pm/packages/nerves_system_rpi0_2"
+      "url": "https://hex.pm/packages/nerves_system_rpi0_2",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_rpi5",
@@ -96,7 +152,14 @@
       "stable_version": "2.2.4",
       "releases": 34,
       "recent_downloads": 8825,
-      "url": "https://hex.pm/packages/nerves_system_rpi5"
+      "url": "https://hex.pm/packages/nerves_system_rpi5",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_rpi4",
@@ -105,7 +168,14 @@
       "stable_version": "2.2.4",
       "releases": 88,
       "recent_downloads": 11472,
-      "url": "https://hex.pm/packages/nerves_system_rpi4"
+      "url": "https://hex.pm/packages/nerves_system_rpi4",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_trellis",
@@ -114,7 +184,14 @@
       "stable_version": "0.6.5",
       "releases": 14,
       "recent_downloads": 5976,
-      "url": "https://hex.pm/packages/nerves_system_trellis"
+      "url": "https://hex.pm/packages/nerves_system_trellis",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "kiosk_system_rpi4",
@@ -123,7 +200,14 @@
       "stable_version": "2.2.4",
       "releases": 30,
       "recent_downloads": 1765,
-      "url": "https://hex.pm/packages/kiosk_system_rpi4"
+      "url": "https://hex.pm/packages/kiosk_system_rpi4",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "kiosk_system_rpi5",
@@ -132,7 +216,14 @@
       "stable_version": "2.2.4",
       "releases": 30,
       "recent_downloads": 1758,
-      "url": "https://hex.pm/packages/kiosk_system_rpi5"
+      "url": "https://hex.pm/packages/kiosk_system_rpi5",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "kiosk_system_qemu_aarch64",
@@ -141,7 +232,14 @@
       "stable_version": "0.3.4",
       "releases": 11,
       "recent_downloads": 680,
-      "url": "https://hex.pm/packages/kiosk_system_qemu_aarch64"
+      "url": "https://hex.pm/packages/kiosk_system_qemu_aarch64",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_rpi3",
@@ -150,7 +248,14 @@
       "stable_version": "2.2.4",
       "releases": 127,
       "recent_downloads": 11197,
-      "url": "https://hex.pm/packages/nerves_system_rpi3"
+      "url": "https://hex.pm/packages/nerves_system_rpi3",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_rpi3a",
@@ -159,7 +264,14 @@
       "stable_version": "2.2.4",
       "releases": 91,
       "recent_downloads": 8699,
-      "url": "https://hex.pm/packages/nerves_system_rpi3a"
+      "url": "https://hex.pm/packages/nerves_system_rpi3a",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_mangopi_mq_pro",
@@ -168,7 +280,14 @@
       "stable_version": "0.18.4",
       "releases": 51,
       "recent_downloads": 9074,
-      "url": "https://hex.pm/packages/nerves_system_mangopi_mq_pro"
+      "url": "https://hex.pm/packages/nerves_system_mangopi_mq_pro",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_rpi0",
@@ -177,7 +296,14 @@
       "stable_version": "2.2.4",
       "releases": 118,
       "recent_downloads": 11739,
-      "url": "https://hex.pm/packages/nerves_system_rpi0"
+      "url": "https://hex.pm/packages/nerves_system_rpi0",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_bbb",
@@ -186,7 +312,14 @@
       "stable_version": "2.31.4",
       "releases": 119,
       "recent_downloads": 11135,
-      "url": "https://hex.pm/packages/nerves_system_bbb"
+      "url": "https://hex.pm/packages/nerves_system_bbb",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_br",
@@ -195,7 +328,14 @@
       "stable_version": "1.35.5",
       "releases": 231,
       "recent_downloads": 49743,
-      "url": "https://hex.pm/packages/nerves_system_br"
+      "url": "https://hex.pm/packages/nerves_system_br",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_discovery",
@@ -204,7 +344,19 @@
       "stable_version": "0.1.7",
       "releases": 8,
       "recent_downloads": 34428,
-      "url": "https://hex.pm/packages/nerves_discovery"
+      "url": "https://hex.pm/packages/nerves_discovery",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     },
     {
       "name": "nerves_mcp",
@@ -213,7 +365,8 @@
       "stable_version": "0.1.0",
       "releases": 1,
       "recent_downloads": 112,
-      "url": "https://hex.pm/packages/nerves_mcp"
+      "url": "https://hex.pm/packages/nerves_mcp",
+      "authors": []
     },
     {
       "name": "nerves_hub_link",
@@ -222,7 +375,24 @@
       "stable_version": "2.14.0",
       "releases": 54,
       "recent_downloads": 11037,
-      "url": "https://hex.pm/packages/nerves_hub_link"
+      "url": "https://hex.pm/packages/nerves_hub_link",
+      "authors": [
+        {
+          "login": "joshk",
+          "avatar": "img/hex-authors/joshk.png",
+          "url": "https://github.com/joshk"
+        },
+        {
+          "login": "drteeth",
+          "avatar": "img/hex-authors/drteeth.jpg",
+          "url": "https://github.com/drteeth"
+        },
+        {
+          "login": "jjcarstens",
+          "avatar": "img/hex-authors/jjcarstens.jpg",
+          "url": "https://github.com/jjcarstens"
+        }
+      ]
     },
     {
       "name": "nerves_bootstrap",
@@ -231,7 +401,14 @@
       "stable_version": "1.17.4",
       "releases": 72,
       "recent_downloads": 111357,
-      "url": "https://hex.pm/packages/nerves_bootstrap"
+      "url": "https://hex.pm/packages/nerves_bootstrap",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "qmi",
@@ -240,7 +417,19 @@
       "stable_version": "0.10.4",
       "releases": 21,
       "recent_downloads": 4546,
-      "url": "https://hex.pm/packages/qmi"
+      "url": "https://hex.pm/packages/qmi",
+      "authors": [
+        {
+          "login": "mlainez",
+          "avatar": "img/hex-authors/mlainez.jpg",
+          "url": "https://github.com/mlainez"
+        },
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_motd",
@@ -249,7 +438,14 @@
       "stable_version": "0.1.18",
       "releases": 19,
       "recent_downloads": 25239,
-      "url": "https://hex.pm/packages/nerves_motd"
+      "url": "https://hex.pm/packages/nerves_motd",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_time_zones",
@@ -258,7 +454,14 @@
       "stable_version": "0.3.11",
       "releases": 26,
       "recent_downloads": 8358,
-      "url": "https://hex.pm/packages/nerves_time_zones"
+      "url": "https://hex.pm/packages/nerves_time_zones",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "delux",
@@ -267,7 +470,19 @@
       "stable_version": "0.4.3",
       "releases": 11,
       "recent_downloads": 6006,
-      "url": "https://hex.pm/packages/delux"
+      "url": "https://hex.pm/packages/delux",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "ream88",
+          "avatar": "img/hex-authors/ream88.jpg",
+          "url": "https://github.com/ream88"
+        }
+      ]
     },
     {
       "name": "nerves_time_rtc_nxp",
@@ -276,7 +491,24 @@
       "stable_version": "0.2.2",
       "releases": 3,
       "recent_downloads": 605,
-      "url": "https://hex.pm/packages/nerves_time_rtc_nxp"
+      "url": "https://hex.pm/packages/nerves_time_rtc_nxp",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "jjcarstens",
+          "avatar": "img/hex-authors/jjcarstens.jpg",
+          "url": "https://github.com/jjcarstens"
+        },
+        {
+          "login": "BryanLeong",
+          "avatar": "img/hex-authors/BryanLeong.png",
+          "url": "https://github.com/BryanLeong"
+        }
+      ]
     },
     {
       "name": "nerves_time",
@@ -285,7 +517,19 @@
       "stable_version": "0.4.14",
       "releases": 21,
       "recent_downloads": 30828,
-      "url": "https://hex.pm/packages/nerves_time"
+      "url": "https://hex.pm/packages/nerves_time",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "BryanLeong",
+          "avatar": "img/hex-authors/BryanLeong.png",
+          "url": "https://github.com/BryanLeong"
+        }
+      ]
     },
     {
       "name": "nerves_ssh",
@@ -294,7 +538,19 @@
       "stable_version": "1.3.3",
       "releases": 18,
       "recent_downloads": 26919,
-      "url": "https://hex.pm/packages/nerves_ssh"
+      "url": "https://hex.pm/packages/nerves_ssh",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     },
     {
       "name": "nerves_uevent",
@@ -303,7 +559,14 @@
       "stable_version": "0.1.8",
       "releases": 9,
       "recent_downloads": 49923,
-      "url": "https://hex.pm/packages/nerves_uevent"
+      "url": "https://hex.pm/packages/nerves_uevent",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "mdns_lite",
@@ -312,7 +575,19 @@
       "stable_version": "0.9.3",
       "releases": 34,
       "recent_downloads": 29480,
-      "url": "https://hex.pm/packages/mdns_lite"
+      "url": "https://hex.pm/packages/mdns_lite",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "viniarck",
+          "avatar": "img/hex-authors/viniarck.png",
+          "url": "https://github.com/viniarck"
+        }
+      ]
     },
     {
       "name": "ssh_subsystem_fwup",
@@ -321,7 +596,14 @@
       "stable_version": "0.6.10",
       "releases": 14,
       "recent_downloads": 27078,
-      "url": "https://hex.pm/packages/ssh_subsystem_fwup"
+      "url": "https://hex.pm/packages/ssh_subsystem_fwup",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "circuits_uart",
@@ -330,7 +612,14 @@
       "stable_version": "1.7.0",
       "releases": 17,
       "recent_downloads": 57948,
-      "url": "https://hex.pm/packages/circuits_uart"
+      "url": "https://hex.pm/packages/circuits_uart",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "vintage_net_wifi",
@@ -339,7 +628,29 @@
       "stable_version": "0.12.12",
       "releases": 36,
       "recent_downloads": 23206,
-      "url": "https://hex.pm/packages/vintage_net_wifi"
+      "url": "https://hex.pm/packages/vintage_net_wifi",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "cocoa-xu",
+          "avatar": "img/hex-authors/cocoa-xu.png",
+          "url": "https://github.com/cocoa-xu"
+        },
+        {
+          "login": "gordoneliel",
+          "avatar": "img/hex-authors/gordoneliel.jpg",
+          "url": "https://github.com/gordoneliel"
+        },
+        {
+          "login": "ringlej",
+          "avatar": "img/hex-authors/ringlej.jpg",
+          "url": "https://github.com/ringlej"
+        }
+      ]
     },
     {
       "name": "circuits_gpio",
@@ -348,7 +659,14 @@
       "stable_version": "2.3.1",
       "releases": 36,
       "recent_downloads": 44717,
-      "url": "https://hex.pm/packages/circuits_gpio"
+      "url": "https://hex.pm/packages/circuits_gpio",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "circuits_i2c",
@@ -357,7 +675,14 @@
       "stable_version": "2.1.1",
       "releases": 29,
       "recent_downloads": 44742,
-      "url": "https://hex.pm/packages/circuits_i2c"
+      "url": "https://hex.pm/packages/circuits_i2c",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "vintage_net",
@@ -366,7 +691,24 @@
       "stable_version": "0.13.14",
       "releases": 64,
       "recent_downloads": 32683,
-      "url": "https://hex.pm/packages/vintage_net"
+      "url": "https://hex.pm/packages/vintage_net",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "cocoa-xu",
+          "avatar": "img/hex-authors/cocoa-xu.png",
+          "url": "https://github.com/cocoa-xu"
+        },
+        {
+          "login": "bjyoungblood",
+          "avatar": "img/hex-authors/bjyoungblood.jpg",
+          "url": "https://github.com/bjyoungblood"
+        }
+      ]
     },
     {
       "name": "uboot_env",
@@ -375,7 +717,14 @@
       "stable_version": "1.0.3",
       "releases": 8,
       "recent_downloads": 32128,
-      "url": "https://hex.pm/packages/uboot_env"
+      "url": "https://hex.pm/packages/uboot_env",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "circuits_spi",
@@ -384,7 +733,19 @@
       "stable_version": "2.2.0",
       "releases": 20,
       "recent_downloads": 9785,
-      "url": "https://hex.pm/packages/circuits_spi"
+      "url": "https://hex.pm/packages/circuits_spi",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "TomHoenderdos",
+          "avatar": "img/hex-authors/TomHoenderdos.jpg",
+          "url": "https://github.com/TomHoenderdos"
+        }
+      ]
     },
     {
       "name": "beam_notify",
@@ -393,7 +754,14 @@
       "stable_version": "1.1.2",
       "releases": 8,
       "recent_downloads": 29073,
-      "url": "https://hex.pm/packages/beam_notify"
+      "url": "https://hex.pm/packages/beam_notify",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "muontrap",
@@ -402,7 +770,14 @@
       "stable_version": "2.0.1",
       "releases": 35,
       "recent_downloads": 181061,
-      "url": "https://hex.pm/packages/muontrap"
+      "url": "https://hex.pm/packages/muontrap",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "ring_logger",
@@ -411,7 +786,19 @@
       "stable_version": "0.11.7",
       "releases": 29,
       "recent_downloads": 54904,
-      "url": "https://hex.pm/packages/ring_logger"
+      "url": "https://hex.pm/packages/ring_logger",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "taun-fellowes",
+          "avatar": "img/hex-authors/taun-fellowes.jpg",
+          "url": "https://github.com/taun-fellowes"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_x86_64_nerves_linux_musl",
@@ -420,7 +807,14 @@
       "stable_version": "15.3.1",
       "releases": 14,
       "recent_downloads": 9455,
-      "url": "https://hex.pm/packages/nerves_toolchain_x86_64_nerves_linux_musl"
+      "url": "https://hex.pm/packages/nerves_toolchain_x86_64_nerves_linux_musl",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_x86_64_nerves_linux_gnu",
@@ -429,7 +823,14 @@
       "stable_version": "15.3.1",
       "releases": 14,
       "recent_downloads": 774,
-      "url": "https://hex.pm/packages/nerves_toolchain_x86_64_nerves_linux_gnu"
+      "url": "https://hex.pm/packages/nerves_toolchain_x86_64_nerves_linux_gnu",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_riscv64_nerves_linux_musl",
@@ -438,7 +839,14 @@
       "stable_version": "15.3.1",
       "releases": 9,
       "recent_downloads": 429,
-      "url": "https://hex.pm/packages/nerves_toolchain_riscv64_nerves_linux_musl"
+      "url": "https://hex.pm/packages/nerves_toolchain_riscv64_nerves_linux_musl",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_riscv64_nerves_linux_gnu",
@@ -447,7 +855,14 @@
       "stable_version": "15.3.1",
       "releases": 9,
       "recent_downloads": 7456,
-      "url": "https://hex.pm/packages/nerves_toolchain_riscv64_nerves_linux_gnu"
+      "url": "https://hex.pm/packages/nerves_toolchain_riscv64_nerves_linux_gnu",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_mipsel_nerves_linux_musl",
@@ -456,7 +871,14 @@
       "stable_version": "15.3.1",
       "releases": 14,
       "recent_downloads": 474,
-      "url": "https://hex.pm/packages/nerves_toolchain_mipsel_nerves_linux_musl"
+      "url": "https://hex.pm/packages/nerves_toolchain_mipsel_nerves_linux_musl",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_i586_nerves_linux_gnu",
@@ -465,7 +887,14 @@
       "stable_version": "15.3.1",
       "releases": 14,
       "recent_downloads": 446,
-      "url": "https://hex.pm/packages/nerves_toolchain_i586_nerves_linux_gnu"
+      "url": "https://hex.pm/packages/nerves_toolchain_i586_nerves_linux_gnu",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_armv7_nerves_linux_musleabihf",
@@ -474,7 +903,14 @@
       "stable_version": "15.3.1",
       "releases": 8,
       "recent_downloads": 304,
-      "url": "https://hex.pm/packages/nerves_toolchain_armv7_nerves_linux_musleabihf"
+      "url": "https://hex.pm/packages/nerves_toolchain_armv7_nerves_linux_musleabihf",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_armv7_nerves_linux_gnueabihf",
@@ -483,7 +919,14 @@
       "stable_version": "15.3.1",
       "releases": 14,
       "recent_downloads": 20613,
-      "url": "https://hex.pm/packages/nerves_toolchain_armv7_nerves_linux_gnueabihf"
+      "url": "https://hex.pm/packages/nerves_toolchain_armv7_nerves_linux_gnueabihf",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_armv6_nerves_linux_gnueabihf",
@@ -492,7 +935,14 @@
       "stable_version": "15.3.1",
       "releases": 13,
       "recent_downloads": 10481,
-      "url": "https://hex.pm/packages/nerves_toolchain_armv6_nerves_linux_gnueabihf"
+      "url": "https://hex.pm/packages/nerves_toolchain_armv6_nerves_linux_gnueabihf",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_armv5_nerves_linux_musleabi",
@@ -501,7 +951,14 @@
       "stable_version": "15.3.1",
       "releases": 14,
       "recent_downloads": 443,
-      "url": "https://hex.pm/packages/nerves_toolchain_armv5_nerves_linux_musleabi"
+      "url": "https://hex.pm/packages/nerves_toolchain_armv5_nerves_linux_musleabi",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_aarch64_nerves_linux_musl",
@@ -510,7 +967,14 @@
       "stable_version": "15.3.1",
       "releases": 8,
       "recent_downloads": 300,
-      "url": "https://hex.pm/packages/nerves_toolchain_aarch64_nerves_linux_musl"
+      "url": "https://hex.pm/packages/nerves_toolchain_aarch64_nerves_linux_musl",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_aarch64_nerves_linux_gnu",
@@ -519,7 +983,14 @@
       "stable_version": "15.3.1",
       "releases": 14,
       "recent_downloads": 24398,
-      "url": "https://hex.pm/packages/nerves_toolchain_aarch64_nerves_linux_gnu"
+      "url": "https://hex.pm/packages/nerves_toolchain_aarch64_nerves_linux_gnu",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "atecc508a",
@@ -528,7 +999,14 @@
       "stable_version": "1.5.0",
       "releases": 18,
       "recent_downloads": 12016,
-      "url": "https://hex.pm/packages/atecc508a"
+      "url": "https://hex.pm/packages/atecc508a",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "egd_text_panel",
@@ -537,7 +1015,14 @@
       "stable_version": "0.1.2",
       "releases": 3,
       "recent_downloads": 1156,
-      "url": "https://hex.pm/packages/egd_text_panel"
+      "url": "https://hex.pm/packages/egd_text_panel",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_linter",
@@ -546,7 +1031,14 @@
       "stable_version": "0.4.2",
       "releases": 9,
       "recent_downloads": 12115,
-      "url": "https://hex.pm/packages/nerves_system_linter"
+      "url": "https://hex.pm/packages/nerves_system_linter",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "pinout",
@@ -555,7 +1047,14 @@
       "stable_version": "0.1.6",
       "releases": 7,
       "recent_downloads": 3419,
-      "url": "https://hex.pm/packages/pinout"
+      "url": "https://hex.pm/packages/pinout",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "vintage_net_qmi",
@@ -564,7 +1063,24 @@
       "stable_version": "0.4.5",
       "releases": 22,
       "recent_downloads": 4302,
-      "url": "https://hex.pm/packages/vintage_net_qmi"
+      "url": "https://hex.pm/packages/vintage_net_qmi",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "jollyjerr",
+          "avatar": "img/hex-authors/jollyjerr.jpg",
+          "url": "https://github.com/jollyjerr"
+        },
+        {
+          "login": "joserp93",
+          "avatar": "img/hex-authors/joserp93.jpg",
+          "url": "https://github.com/joserp93"
+        }
+      ]
     },
     {
       "name": "nerves_system_npi_imx6ull",
@@ -573,7 +1089,14 @@
       "stable_version": "0.22.0",
       "releases": 59,
       "recent_downloads": 3533,
-      "url": "https://hex.pm/packages/nerves_system_npi_imx6ull"
+      "url": "https://hex.pm/packages/nerves_system_npi_imx6ull",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_grisp2",
@@ -582,7 +1105,14 @@
       "stable_version": "0.18.0",
       "releases": 43,
       "recent_downloads": 3228,
-      "url": "https://hex.pm/packages/nerves_system_grisp2"
+      "url": "https://hex.pm/packages/nerves_system_grisp2",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_system_osd32mp1",
@@ -591,7 +1121,14 @@
       "stable_version": "0.25.0",
       "releases": 61,
       "recent_downloads": 3901,
-      "url": "https://hex.pm/packages/nerves_system_osd32mp1"
+      "url": "https://hex.pm/packages/nerves_system_osd32mp1",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_key_pkcs11",
@@ -600,7 +1137,19 @@
       "stable_version": "1.3.1",
       "releases": 14,
       "recent_downloads": 11301,
-      "url": "https://hex.pm/packages/nerves_key_pkcs11"
+      "url": "https://hex.pm/packages/nerves_key_pkcs11",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     },
     {
       "name": "toolshed",
@@ -609,7 +1158,19 @@
       "stable_version": "0.5.0",
       "releases": 35,
       "recent_downloads": 27183,
-      "url": "https://hex.pm/packages/toolshed"
+      "url": "https://hex.pm/packages/toolshed",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "mlainez",
+          "avatar": "img/hex-authors/mlainez.jpg",
+          "url": "https://github.com/mlainez"
+        }
+      ]
     },
     {
       "name": "nerves_runtime",
@@ -618,7 +1179,14 @@
       "stable_version": "0.13.13",
       "releases": 59,
       "recent_downloads": 32171,
-      "url": "https://hex.pm/packages/nerves_runtime"
+      "url": "https://hex.pm/packages/nerves_runtime",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "vintage_net_mobile",
@@ -627,7 +1195,19 @@
       "stable_version": "0.12.0",
       "releases": 23,
       "recent_downloads": 6199,
-      "url": "https://hex.pm/packages/vintage_net_mobile"
+      "url": "https://hex.pm/packages/vintage_net_mobile",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "ConnorRigby",
+          "avatar": "img/hex-authors/ConnorRigby.jpg",
+          "url": "https://github.com/ConnorRigby"
+        }
+      ]
     },
     {
       "name": "zoneinfo",
@@ -636,7 +1216,19 @@
       "stable_version": "0.1.9",
       "releases": 10,
       "recent_downloads": 22209,
-      "url": "https://hex.pm/packages/zoneinfo"
+      "url": "https://hex.pm/packages/zoneinfo",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "stephanfenton",
+          "avatar": "img/hex-authors/stephanfenton.jpg",
+          "url": "https://github.com/stephanfenton"
+        }
+      ]
     },
     {
       "name": "nerves_pack",
@@ -645,7 +1237,14 @@
       "stable_version": "0.7.2",
       "releases": 17,
       "recent_downloads": 18952,
-      "url": "https://hex.pm/packages/nerves_pack"
+      "url": "https://hex.pm/packages/nerves_pack",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "alarmist",
@@ -654,7 +1253,24 @@
       "stable_version": "0.4.2",
       "releases": 10,
       "recent_downloads": 8500,
-      "url": "https://hex.pm/packages/alarmist"
+      "url": "https://hex.pm/packages/alarmist",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "Nezteb",
+          "avatar": "img/hex-authors/Nezteb.png",
+          "url": "https://github.com/Nezteb"
+        },
+        {
+          "login": "seb3s",
+          "avatar": "img/hex-authors/seb3s.jpg",
+          "url": "https://github.com/seb3s"
+        }
+      ]
     },
     {
       "name": "vintage_net_direct",
@@ -663,7 +1279,29 @@
       "stable_version": "0.10.8",
       "releases": 12,
       "recent_downloads": 19882,
-      "url": "https://hex.pm/packages/vintage_net_direct"
+      "url": "https://hex.pm/packages/vintage_net_direct",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "mnishiguchi",
+          "avatar": "img/hex-authors/mnishiguchi.png",
+          "url": "https://github.com/mnishiguchi"
+        },
+        {
+          "login": "ConnorRigby",
+          "avatar": "img/hex-authors/ConnorRigby.jpg",
+          "url": "https://github.com/ConnorRigby"
+        },
+        {
+          "login": "jjcarstens",
+          "avatar": "img/hex-authors/jjcarstens.jpg",
+          "url": "https://github.com/jjcarstens"
+        }
+      ]
     },
     {
       "name": "one_dhcpd",
@@ -672,7 +1310,14 @@
       "stable_version": "3.0.0",
       "releases": 13,
       "recent_downloads": 20271,
-      "url": "https://hex.pm/packages/one_dhcpd"
+      "url": "https://hex.pm/packages/one_dhcpd",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "property_table",
@@ -681,7 +1326,14 @@
       "stable_version": "0.3.4",
       "releases": 13,
       "recent_downloads": 57579,
-      "url": "https://hex.pm/packages/property_table"
+      "url": "https://hex.pm/packages/property_table",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "tablet",
@@ -690,7 +1342,14 @@
       "stable_version": "0.3.3",
       "releases": 6,
       "recent_downloads": 38770,
-      "url": "https://hex.pm/packages/tablet"
+      "url": "https://hex.pm/packages/tablet",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "interactive_cmd",
@@ -699,7 +1358,19 @@
       "stable_version": "0.1.4",
       "releases": 5,
       "recent_downloads": 32499,
-      "url": "https://hex.pm/packages/interactive_cmd"
+      "url": "https://hex.pm/packages/interactive_cmd",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "CJRChang",
+          "avatar": "img/hex-authors/CJRChang.png",
+          "url": "https://github.com/CJRChang"
+        }
+      ]
     },
     {
       "name": "nerves_logging",
@@ -708,7 +1379,14 @@
       "stable_version": "0.2.4",
       "releases": 7,
       "recent_downloads": 29523,
-      "url": "https://hex.pm/packages/nerves_logging"
+      "url": "https://hex.pm/packages/nerves_logging",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "ramoops_logger",
@@ -717,7 +1395,14 @@
       "stable_version": "0.4.0",
       "releases": 4,
       "recent_downloads": 4370,
-      "url": "https://hex.pm/packages/ramoops_logger"
+      "url": "https://hex.pm/packages/ramoops_logger",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "nerves_key",
@@ -726,7 +1411,24 @@
       "stable_version": "1.3.0",
       "releases": 18,
       "recent_downloads": 10713,
-      "url": "https://hex.pm/packages/nerves_key"
+      "url": "https://hex.pm/packages/nerves_key",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "jjcarstens",
+          "avatar": "img/hex-authors/jjcarstens.jpg",
+          "url": "https://github.com/jjcarstens"
+        },
+        {
+          "login": "lawik",
+          "avatar": "img/hex-authors/lawik.jpg",
+          "url": "https://github.com/lawik"
+        }
+      ]
     },
     {
       "name": "shoehorn",
@@ -735,7 +1437,14 @@
       "stable_version": "0.9.3",
       "releases": 12,
       "recent_downloads": 24549,
-      "url": "https://hex.pm/packages/shoehorn"
+      "url": "https://hex.pm/packages/shoehorn",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "circuits_sim",
@@ -744,7 +1453,19 @@
       "stable_version": "0.1.2",
       "releases": 3,
       "recent_downloads": 3545,
-      "url": "https://hex.pm/packages/circuits_sim"
+      "url": "https://hex.pm/packages/circuits_sim",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "bithium",
+          "avatar": "img/hex-authors/bithium.png",
+          "url": "https://github.com/bithium"
+        }
+      ]
     },
     {
       "name": "nerves_hub_cli",
@@ -753,7 +1474,19 @@
       "stable_version": "2.1.0",
       "releases": 25,
       "recent_downloads": 7768,
-      "url": "https://hex.pm/packages/nerves_hub_cli"
+      "url": "https://hex.pm/packages/nerves_hub_cli",
+      "authors": [
+        {
+          "login": "gworkman",
+          "avatar": "img/hex-authors/gworkman.jpg",
+          "url": "https://github.com/gworkman"
+        },
+        {
+          "login": "jjcarstens",
+          "avatar": "img/hex-authors/jjcarstens.jpg",
+          "url": "https://github.com/jjcarstens"
+        }
+      ]
     },
     {
       "name": "nerves_toolchain_ctng",
@@ -762,7 +1495,8 @@
       "stable_version": "1.11.0",
       "releases": 35,
       "recent_downloads": 18923,
-      "url": "https://hex.pm/packages/nerves_toolchain_ctng"
+      "url": "https://hex.pm/packages/nerves_toolchain_ctng",
+      "authors": []
     },
     {
       "name": "nerves_time_rtc_ds3231",
@@ -771,7 +1505,24 @@
       "stable_version": "0.1.3",
       "releases": 4,
       "recent_downloads": 1256,
-      "url": "https://hex.pm/packages/nerves_time_rtc_ds3231"
+      "url": "https://hex.pm/packages/nerves_time_rtc_ds3231",
+      "authors": [
+        {
+          "login": "jjcarstens",
+          "avatar": "img/hex-authors/jjcarstens.jpg",
+          "url": "https://github.com/jjcarstens"
+        },
+        {
+          "login": "mnishiguchi",
+          "avatar": "img/hex-authors/mnishiguchi.png",
+          "url": "https://github.com/mnishiguchi"
+        },
+        {
+          "login": "pojiro",
+          "avatar": "img/hex-authors/pojiro.jpg",
+          "url": "https://github.com/pojiro"
+        }
+      ]
     },
     {
       "name": "vintage_net_wizard",
@@ -780,7 +1531,14 @@
       "stable_version": "0.4.17",
       "releases": 32,
       "recent_downloads": 3973,
-      "url": "https://hex.pm/packages/vintage_net_wizard"
+      "url": "https://hex.pm/packages/vintage_net_wizard",
+      "authors": [
+        {
+          "login": "ConnorRigby",
+          "avatar": "img/hex-authors/ConnorRigby.jpg",
+          "url": "https://github.com/ConnorRigby"
+        }
+      ]
     },
     {
       "name": "vintage_net_wireguard",
@@ -789,7 +1547,29 @@
       "stable_version": "0.2.0",
       "releases": 2,
       "recent_downloads": 659,
-      "url": "https://hex.pm/packages/vintage_net_wireguard"
+      "url": "https://hex.pm/packages/vintage_net_wireguard",
+      "authors": [
+        {
+          "login": "jjcarstens",
+          "avatar": "img/hex-authors/jjcarstens.jpg",
+          "url": "https://github.com/jjcarstens"
+        },
+        {
+          "login": "mnishiguchi",
+          "avatar": "img/hex-authors/mnishiguchi.png",
+          "url": "https://github.com/mnishiguchi"
+        },
+        {
+          "login": "amclain",
+          "avatar": "img/hex-authors/amclain.jpg",
+          "url": "https://github.com/amclain"
+        },
+        {
+          "login": "gworkman",
+          "avatar": "img/hex-authors/gworkman.jpg",
+          "url": "https://github.com/gworkman"
+        }
+      ]
     },
     {
       "name": "bmp280",
@@ -798,7 +1578,19 @@
       "stable_version": "0.2.13",
       "releases": 16,
       "recent_downloads": 3255,
-      "url": "https://hex.pm/packages/bmp280"
+      "url": "https://hex.pm/packages/bmp280",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "mnishiguchi",
+          "avatar": "img/hex-authors/mnishiguchi.png",
+          "url": "https://github.com/mnishiguchi"
+        }
+      ]
     },
     {
       "name": "input_event",
@@ -807,7 +1599,14 @@
       "stable_version": "1.4.2",
       "releases": 15,
       "recent_downloads": 13986,
-      "url": "https://hex.pm/packages/input_event"
+      "url": "https://hex.pm/packages/input_event",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "vintage_net_bridge",
@@ -816,7 +1615,14 @@
       "stable_version": "0.10.3",
       "releases": 6,
       "recent_downloads": 696,
-      "url": "https://hex.pm/packages/vintage_net_bridge"
+      "url": "https://hex.pm/packages/vintage_net_bridge",
+      "authors": [
+        {
+          "login": "pojiro",
+          "avatar": "img/hex-authors/pojiro.jpg",
+          "url": "https://github.com/pojiro"
+        }
+      ]
     },
     {
       "name": "intel_hex",
@@ -825,7 +1631,14 @@
       "stable_version": "0.2.1",
       "releases": 3,
       "recent_downloads": 209,
-      "url": "https://hex.pm/packages/intel_hex"
+      "url": "https://hex.pm/packages/intel_hex",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        }
+      ]
     },
     {
       "name": "vintage_net_ethernet",
@@ -834,7 +1647,19 @@
       "stable_version": "0.11.2",
       "releases": 10,
       "recent_downloads": 23712,
-      "url": "https://hex.pm/packages/vintage_net_ethernet"
+      "url": "https://hex.pm/packages/vintage_net_ethernet",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "mnishiguchi",
+          "avatar": "img/hex-authors/mnishiguchi.png",
+          "url": "https://github.com/mnishiguchi"
+        }
+      ]
     },
     {
       "name": "nerves_time_rtc_abracon",
@@ -843,7 +1668,24 @@
       "stable_version": "0.3.0",
       "releases": 5,
       "recent_downloads": 561,
-      "url": "https://hex.pm/packages/nerves_time_rtc_abracon"
+      "url": "https://hex.pm/packages/nerves_time_rtc_abracon",
+      "authors": [
+        {
+          "login": "fhunleth",
+          "avatar": "img/hex-authors/fhunleth.jpg",
+          "url": "https://github.com/fhunleth"
+        },
+        {
+          "login": "jjcarstens",
+          "avatar": "img/hex-authors/jjcarstens.jpg",
+          "url": "https://github.com/jjcarstens"
+        },
+        {
+          "login": "ConnorRigby",
+          "avatar": "img/hex-authors/ConnorRigby.jpg",
+          "url": "https://github.com/ConnorRigby"
+        }
+      ]
     }
   ]
 }

@@ -33,7 +33,9 @@ Visit [localhost:1313](http://localhost:1313).
 
 `hex_packages.txt` lists the Nerves packages on Hex.pm that we track, one per
 line. `bin/sync_hex_packages` looks each of them up and writes `data/hex.json`:
-the latest version and publishing date per package, and a summary (releases and
+the latest version and publishing date per package, who wrote the commits
+since the release before it (from GitHub, with their avatars saved to
+`static/img/hex-authors`), and a summary (releases and
 packages released in the last 30, 90 and 365 days) that templates read as
 `hugo.Data.hex`. The Code page shows a line from it.
 
@@ -43,8 +45,10 @@ what local builds, pull request builds and a build that cannot reach Hex.pm
 use. To refresh it:
 
 ```sh
-./bin/sync_hex_packages
+GITHUB_TOKEN=$(gh auth token) ./bin/sync_hex_packages
 ```
+
+Without a token the authors are left as they are.
 
 ## Adding to the newsletter archive
 
