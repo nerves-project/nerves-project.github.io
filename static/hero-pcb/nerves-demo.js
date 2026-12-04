@@ -203,6 +203,11 @@ export function mountNervesDemo({ hero, host, copy, vmUrl = VM_URL, autoAttachLo
   }
   close.addEventListener('click', shut);
   hero.onTry = open;
+  // the page's own buttons for it (the sign on the board is easy to miss)
+  for (const el of host.querySelectorAll('[data-hero-try]')) {
+    el.hidden = false;
+    el.addEventListener('click', open);
+  }
 
   // the terminal's room: the frame sizes its console to this when it is made
   function size() {
