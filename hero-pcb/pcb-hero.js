@@ -107,7 +107,7 @@ const CFG = {
   slab: 0.6,          // visual thickness of each layer plate (mm)
   gapIdle: 2.6,       // gap between plates at rest
   gapOpen: 8,         // gap when the pointer is over the hero
-  lift: 14,           // extra lift for plates above the focused one
+  lift: 14,           // extra room above the focused plate: it and those below it drop this far
   azimuth: -40,       // degrees, camera swung toward the left, where the buttons show
   elevation: 27,      // degrees above the board plane (isometric is ~35)
   fov: 20,
@@ -119,6 +119,7 @@ const CFG = {
   brush: 3.2,         // half-width of the brush line round the front board, css px
   nodeBrush: 0.45,    // the boards in the distance, while the cluster is in focus: this much of it
   highlighter: '#d9ff3a',
+  maxPixels: 6e6,     // the scene is drawn at 2x a css pixel on any screen, up to this many pixels
   boil: 8,            // hand-drawn marks are re-drawn this many times a second (PAINT_GLSL matches)
   stickerHeight: 8.5, // project stickers float this far above the top plate (mm)
   stickerSize: 6.2,
@@ -1467,7 +1468,10 @@ export async function mountPcbHero(root, opts = {}) {
   root.classList.toggle('is-still', reduceMotion);
   const hotItem = () => state.hotTag || state.hot;
   const focusTarget = () => (state.labelFocus >= 0 ? state.labelFocus : hotItem() ? hotItem().layer : state.pointerFocus);
-  const targetY = (i, focus, open) => i * (cfg.slab + (open ? cfg.gapOpen : cfg.gapIdle)) + (focus >= 0 && i > focus ? cfg.lift : 0);
+  // The top plate stays where it is and the stack opens downward from it, so the board's
+  // buttons and the "Try Me" sign hold still under a pointer on its way to them.
+  const restY = (N - 1) * (cfg.slab + cfg.gapIdle);
+  const targetY = (i, focus, open) => restY - (N - 1 - i) * (cfg.slab + (open ? cfg.gapOpen : cfg.gapIdle)) - (focus >= 0 && i <= focus && focus < N - 1 ? cfg.lift : 0);
 
   function pick(clientX, clientY) {
     if (!state.invViewProj) return -1;
@@ -1544,7 +1548,11 @@ export async function mountPcbHero(root, opts = {}) {
   function resize() {
     const r = root.getBoundingClientRect();
     state.cssW = Math.max(1, r.width); state.cssH = Math.max(1, r.height);
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    // Two samples each way for every css pixel, also on a 1x screen: the ink lines are found
+    // pixel by pixel after the scene is drawn, so multisampling does not soften them, and the
+    // browser averages the larger canvas down. Very large heroes get fewer, to bound the memory.
+    const device = Math.min(devicePixelRatio || 1, 2);
+    dpr = Math.max(device, Math.min(2, Math.sqrt(cfg.maxPixels / (state.cssW * state.cssH))));
     const w = Math.max(1, Math.round(state.cssW * dpr)), hh = Math.max(1, Math.round(state.cssH * dpr));
     if (canvas.width !== w || canvas.height !== hh || !T) {
       canvas.width = w; canvas.height = hh;
@@ -1565,7 +1573,7 @@ export async function mountPcbHero(root, opts = {}) {
     const az = (mix(cfg.azimuth, 0) * Math.PI) / 180, el = (mix(cfg.elevation, 89.95) * Math.PI) / 180;
     const fov = (cfg.fov * Math.PI) / 180;
     const stackH = (N - 1) * (cfg.slab + cfg.gapOpen) + cfg.lift;
-    const target = [0, mix(stackH * 0.42, (N - 1) * cfg.slab) + state.shake, 0];
+    const target = [0, mix(restY - stackH * 0.58, (N - 1) * cfg.slab) + state.shake, 0];
     // rough projected extents of the exploded stack
     // (for the hero's own angle; the demo's top-down distance is worked out below)
     const az0 = (cfg.azimuth * Math.PI) / 180, el0 = (cfg.elevation * Math.PI) / 180;
