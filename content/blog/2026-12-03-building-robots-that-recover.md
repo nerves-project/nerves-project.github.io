@@ -3,86 +3,50 @@ title: "Building robots that recover: Nerves beyond the workbench"
 date: 2026-12-03T00:00:00+13:00
 draft: false
 description: >-
-  How Nerves, NervesHub, and NervesCloud help robotics teams design application
-  recovery, firmware validation, and fleet management before a robot leaves the workbench.
+  Planning for camera crashes, bad firmware, and remote updates while my robots
+  are still close enough to unplug.
 author: James Harton
 author_image: img/authors/james-harton.jpg
 role: Guest writer
 ---
 
-A robot on a workbench has an unusually capable recovery system: its developer.
+My robots are currently deployed to my desk. If something crashes, I’m there to restart it. If I break networking, I can plug in a cable. This is convenient, but it makes it easy to overlook how much of the recovery system is me.
 
-When a process crashes, we restart it. When an update breaks networking, we plug in a cable. When the filesystem gets into a strange state, we reflash the card.
+I’m building [Beam Bots](https://github.com/beam-bots/bb), a framework for resilient robotics in Elixir, and I want to think through some of those failures before the robots get much further away. A bug that takes a few minutes to fix at my desk could mean a site visit later.
 
-Once that robot is working somewhere else, every one of those interventions becomes an operational dependency. Someone needs physical access, the right equipment, and enough knowledge to diagnose the problem. A small software failure can become a site visit.
+Nerves gives me a lot to work with here: OTP supervision for the application, firmware updates with recovery support, and NervesHub for managing devices remotely. The part I still need to decide is what a robot should actually do when something fails.
 
-This is where Nerves becomes particularly interesting for robotics. It brings application supervision, firmware recovery, and remote fleet management into a connected development model. Together with NervesHub—or its hosted service, NervesCloud—it gives a robotics team a practical foundation for designing what happens after something goes wrong.
-
-These are questions I’m exploring while building [Beam Bots](https://github.com/beam-bots/bb), a framework for resilient robotics in Elixir. My robots are currently deployed to my desk. That makes this a useful time to design their recovery behaviour, while I’m still close enough to pull a cable and see what happens.
-
-Consider a robot inspecting a greenhouse. It has motors, cameras, environmental sensors, and intermittent connectivity. It must tolerate failures locally, accept software updates without stranding itself, and give its maintainers enough information to understand problems remotely.
-
-Those are several different recovery problems. Each needs an answer.
+Take an imaginary robot inspecting a greenhouse. It has a camera, environmental sensors, motors, and an internet connection that comes and goes. If the camera process crashes, I’d like it to stop inspecting and recover the camera while keeping the environmental sensors and remote diagnostics running. Rebooting the whole computer would interrupt those too.
 
 <figure>
   <img src="/img/blog/robotics-recovery-layers.png" alt="Conceptual greenhouse rover with three recovery layers: application supervision restarts a failed camera component, device firmware validation allows reversion to the previous slot, and fleet management stages updates and monitors health." width="1536" height="1024">
   <figcaption>An illustrative greenhouse robot: recovery spans the application, device, and fleet. Firmware reversion depends on system support and application policy. AI-generated illustration.</figcaption>
 </figure>
 
-A camera driver might fail while the rest of the robot is functioning normally. Restarting the entire computer would discard useful state and interrupt unrelated work.
+[OTP supervisors](https://www.erlang.org/doc/system/sup_princ.html) let me arrange processes around those dependencies. They can restart one process or a group, and escalate when failures exceed a restart limit. That gives me a way to isolate camera capture from the parts I want to keep available.
 
-Elixir and Erlang’s OTP supervision model lets us describe how application components should recover. Supervisors can restart an individual process or a related group, with restart limits that escalate persistent failures. The structure of the application becomes an explicit description of its recovery behaviour. [OTP supervisor documentation](https://www.erlang.org/doc/system/sup_princ.html)
+Getting a process running again is only part of the job, though. The camera needs to produce fresh images before inspection resumes. A motor controller that restarts needs to reconcile its state with the hardware; blindly resuming the last command could be dangerous. I still have to write that behaviour.
 
-For our greenhouse robot, we might isolate camera capture from environmental monitoring and remote diagnostics. A camera failure could suspend inspection and trigger recovery while leaving the device observable.
+Firmware updates raise a less local problem: what if the new software boots, but can’t do its job?
 
-The robot-specific part still matters. A restarted camera process does not mean its images are trustworthy yet. A restarted motor controller does not mean the robot should resume its previous command. Recovery should establish fresh observations, reconcile hardware state, and require the appropriate conditions before motion resumes.
+Nerves normally keeps its [root filesystem read-only](https://nerves-runtime.hexdocs.pm/readme.html#filesystem-initialization), with persistent data stored separately. I can identify the firmware a robot is running without having to reconstruct a history of package installs and manual fixes. Calibration, maps, and configuration still need care. Reverting firmware won’t undo an incompatible change to the data it reads.
 
-That is useful engineering work to spend time on. OTP supplies the machinery for supervision; we supply the meaning of recovery.
+Nerves protects updates against interruption by power loss. On systems that support [automatic revert](https://nerves-runtime.hexdocs.pm/readme.html#assisted-firmware-validation-and-automatic-revert), new firmware can also run tentatively until the application accepts it. This needs configuration: some systems validate firmware automatically, so application-specific checks have to be deliberately enabled.
 
-Software deployment introduces a different failure boundary.
+For the greenhouse robot, I’d want to hear from the motor controller, load compatible calibration, and get fresh sensor readings before accepting a release. Those checks should run while the robot is stationary. Once they pass, the application can [mark the firmware valid](https://nerves-runtime.hexdocs.pm/Nerves.Runtime.html#validate_firmware/1). If it stays unvalidated, a subsequent reboot can revert it on a supporting system. A hung application still needs a watchdog or another mechanism to get it to that reboot.
 
-With a conventional mutable Linux installation, the running system accumulates history: installed packages, configuration edits, manually copied binaries, and emergency fixes. Unless we deliberately control that history, reproducing a field failure becomes harder.
+I wouldn’t require a cloud connection for acceptance. Losing internet access shouldn’t cause the robot to reject working firmware. Nor should accepting firmware grant permission to move: the software might be fine while an obstacle blocks the robot’s path.
 
-Nerves normally uses a read-only root filesystem, with persistent application data stored separately. That makes the deployed firmware a much clearer boundary for reasoning about what software a robot is running. [Nerves runtime documentation](https://nerves-runtime.hexdocs.pm/readme.html#filesystem-initialization)
+Then there’s the timing of the update itself. I don’t want a robot to reboot halfway through a manoeuvre just because a release became available.
 
-The separation also creates an obligation: persistent state needs its own recovery design. Calibration, maps, and configuration must remain usable across the firmware versions we intend to support. Reverting code cannot undo an incompatible database migration.
+[NervesHub](https://docs.nerves-hub.org/) handles signed firmware delivery, remote consoles, and fleet health monitoring. It also supports staged rollouts, so a release can go to a small group before reaching the rest. [NervesCloud](https://nervescloud.com/) is the hosted option. On the device, [NervesHubLink’s client callbacks](https://nerves-hub-link.hexdocs.pm/NervesHubLink.Client.html) let the application defer an update and customise the reboot step.
 
-An interrupted update and a defective update are also different problems.
+For our robot, I’d use those callbacks to wait until it’s docked, its actuators are secured, and it’s in a maintenance state. That state has to prevent new work throughout installation and reboot. Checking “am I idle?” once won’t help if another command can start the motors a moment later.
 
-Nerves provides protection against power loss during firmware updates. On systems supporting automatic revert, it can also run new firmware tentatively and return to the previous version if validation fails. Support and configuration matter: some systems automatically validate firmware, and application-aware validation must be deliberately enabled and designed. [Firmware validation and automatic revert](https://nerves-runtime.hexdocs.pm/readme.html#assisted-firmware-validation-and-automatic-revert)
+I’d also want to see how often it recovers. A camera that restarts twenty times a day might keep working well enough to hide a fault. Custom health reports could include restart counts and sensor freshness alongside battery condition and controller faults. With remote IEx access, there’s a chance to investigate while the problem is happening.
 
-For a robot, “the application started” may be a weak acceptance test.
+These problems aren’t unique to Nerves. ROS 2 has [lifecycle nodes](https://design.ros2.org/articles/node_lifecycle.html) for managing component startup, activation, and errors, though running ROS 2 on Ubuntu still leaves whole-device firmware recovery to arrange. [Ubuntu Core](https://documentation.ubuntu.com/core/) provides transactional updates and rollback, and Yocto systems can integrate [update frameworks such as RAUC, SWUpdate, and Mender](https://wiki.yoctoproject.org/wiki/System_Update).
 
-Our greenhouse robot might need to establish communication with its motor controller, load compatible calibration, and receive fresh sensor readings before accepting a release. These checks should be possible while the robot remains stationary.
+For me, the attraction of Nerves is that I can make these decisions in the Elixir application I’m already writing. I can choose what stays running after a camera failure, what checks accept new firmware, and when an update is allowed to interrupt work. There’s still hardware behaviour during crashes, watchdog coverage, and data compatibility to account for. None of this makes a robot physically safe on its own.
 
-Once those conditions hold, the application can mark the firmware valid. On a supporting system, leaving it unvalidated allows a subsequent reboot to trigger reversion. A watchdog or other recovery mechanism must ensure that a hung application actually reaches that reboot. [Firmware validation API](https://nerves-runtime.hexdocs.pm/Nerves.Runtime.html#validate_firmware/1)
-
-The checks need judgement. Requiring cloud connectivity on every startup could reject perfectly good firmware whenever the greenhouse loses internet access. Firmware acceptance and permission to move should also be separate decisions: a release can be functioning correctly while an obstacle or hardware fault prevents operation.
-
-Nerves gives these decisions somewhere to live.
-
-NervesHub extends that model across a fleet. It provides signed firmware delivery, deployment orchestration, remote consoles, and health monitoring. NervesCloud provides a hosted option. Staged rollouts allow a release to reach a small group before wider deployment, with approval gates and failure limits. [NervesHub documentation](https://docs.nerves-hub.org/)
-
-For robotics, the device must also have a say in when an update happens.
-
-An available release should not cause a robot to reboot halfway through a manoeuvre. NervesHubLink exposes callbacks that let the application defer an update and customise the reboot step. [NervesHubLink client documentation](https://nerves-hub-link.hexdocs.pm/NervesHubLink.Client.html)
-
-For our example, an update policy could require the robot to dock, secure its actuators, and enter a maintenance state. That state should prevent new work throughout installation and reboot. Checking “am I idle?” once is insufficient if another command can start moving the robot a moment later.
-
-Remote visibility completes the picture. NervesCloud supports custom health reports and remote IEx access. A robotics team could report sensor freshness, controller faults, battery condition, and recovery counts alongside ordinary system metrics. [NervesCloud](https://nervescloud.com/)
-
-A robot that repeatedly recovers from the same fault may remain available while still needing attention. Making those recoveries visible helps maintainers investigate before the problem becomes a breakdown.
-
-How does this compare with ROS 2 on Ubuntu, or a system built with Yocto?
-
-ROS 2 provides lifecycle nodes for controlled initialisation, activation, deactivation, and error handling. Those are valuable tools, but installing ROS 2 on Ubuntu does not by itself establish a whole-device firmware recovery strategy. That remains a separate architectural responsibility. [ROS 2 managed nodes](https://design.ros2.org/articles/node_lifecycle.html)
-
-There are strong alternatives. Ubuntu Core provides immutable, transactional deployment and rollback capabilities. Yocto systems can integrate established update frameworks such as RAUC, SWUpdate, and Mender. The work involved depends on the chosen hardware, existing integrations, and product requirements. [Ubuntu Core documentation](https://documentation.ubuntu.com/core/), [Yocto system update options](https://wiki.yoctoproject.org/wiki/System_Update)
-
-Nerves’ appeal is how naturally these concerns fit together for an Elixir application: supervised components, firmware with an explicit identity, application-controlled acceptance, and fleet tooling that understands the device.
-
-The remaining engineering is substantial and specific to the robot. Hardware failures, actuator behaviour during a crash, watchdog coverage, and persistent-data compatibility all need deliberate treatment. Software recovery alone cannot establish physical safety.
-
-But the starting point changes. Early in development, we can ask what should restart, what should remain available, what makes a release acceptable, and when a robot may resume work. We can exercise those decisions by disconnecting sensors, interrupting updates, and deploying deliberately broken firmware.
-
-The developer standing beside the workbench is part of the prototype’s recovery system. Nerves gives us the tools to start replacing that dependency before the robot leaves.
+While the robots are on my desk, I can unplug sensors, interrupt updates, and try deliberately broken firmware. I want to find out which failures still need me to reach for a cable before that cable is a car journey away.
