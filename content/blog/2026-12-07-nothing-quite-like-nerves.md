@@ -175,107 +175,66 @@ People do all sorts of things.
 
 For MCUs there is of course MicroPython which seems quite popular.
 
+In JavaScript (Node, Deno, Bun, whatever) there isn't anything obvious that I could find. The thing that comes up is [Node-RED](https://nodered.org/). That is an application runtime rather than an embedded framework. It still needs to sit on top of something. It pretty much cares about the stuff that Nerves doesn't engage with. Interestingly there is also [Erlang RED](https://github.com/gorenje/erlang-red) which supports Elixir and does the Node-RED thing on the runtime I'm partial to. People should try it on Nerves and tell us how it is.
 
+## Re-assemble the wheel
 
+There are answers to most things that Nerves does. They are separate and people have spent whole careers assembling them in various ways, over and over. Building experience with various tools and trade-offs. This is how most embedded Linux systems are developed. From parts:
 
-For **Python** and **JavaScript** we found no maintained project that turns an application
-into a complete Linux firmware. Those teams ship containers on one of the platforms further
-down.
+### The System
 
-## Build it yourself
+[Buildroot](https://buildroot.org/) is what Nerves uses and many others do as well. The leaner Linux system build tool.
 
-This is what most of the embedded Linux world does, and the parts are in good shape. Each
-Nerves piece has a well-maintained counterpart:
+[Yocto](https://www.yoctoproject.org/) popular in automotive and other controlled environments, heavily backed and from many reports a bit heavy in general. The somewhat heavy abstractions also give very granular builds and, I have heard argued, is easier to operate at a scale of many configurations of devices. Which I imagine could be true.
 
-- **The system:** [Buildroot](https://buildroot.org/), which Nerves systems are built on, or
-  [Yocto](https://www.yoctoproject.org/). Buildroot now has a three-year LTS with SBOM and CVE
-  tooling. Yocto 6.0 is the current LTS, supported to 2030.
-- **The updater:** [RAUC](https://rauc.io/), [SWUpdate](https://swupdate.org/), the
-  [Mender](https://mender.io/) client or Rugix Ctrl. All do A/B updates with rollback and
-  signing. fwup itself is not tied to Elixir either, and ships as deb and rpm packages.
-- **The server:** [Eclipse hawkBit](https://eclipse.dev/hawkbit/), which reached 1.0 this
-  year, or the open source Mender server.
+We know that Schneider has built some Nerves devices on an unofficial `nerves_system_yocto` and Nerves 2.x would make that type of variant even easier to do. But I digress.
 
-[Rugix](https://rugix.org/) deserves its own mention. It pairs an update engine with an image
-builder for Debian and Alpine, and it is the most serious attempt we saw at making this route
-feel like one tool.
+### Updates
 
-What you take on is the integration: boot confirmation, the glue between updater and server,
-provisioning, the console. That is real work, and teams do it successfully every day. It is
-also where Nerves is weakest in return. One team on the forum chose an Erlang release on their
-vendor's Yocto image because maintaining Nerves systems for several custom boards was "just
-not feasible" for them. Board support is the honest cost of our approach.
+[SWUpdate](https://swupdate.org/) seems to be the OG of the bunch with Kconfig (matching Linux, Buildroot, U-boot) for configuring the build. Very open-ended, it can do all variants essentially.
 
-## Buy a platform
+[RAUC](https://rauc.io/) is the more modern and opinionated sibling and not unfamiliar if you've used fwup though they make some different choices. Required firmware signing.
 
-If you want the decisions made for you in any language, there are platforms for that. Most
-share a recipe: a Yocto-based host OS, an atomic update layer, and your application in
-containers.
+Both of these assume they'll be backed by [Eclipse hawkBit](https://eclipse.dev/hawkbit/), [Mender](https://mender.io/) or something custom.
 
-- **[balena](https://www.balena.io/)** is the most established, and the quickest way to get a
-  Python or Node app onto a fleet.
-- **[Ubuntu Core](https://ubuntu.com/core)** packages everything as snaps, with very long
-  support windows.
-- **[Torizon](https://www.torizon.io/)** comes from Toradex and is strongest on their modules.
-- **[FoundriesFactory](https://foundries.io/)** is now part of Qualcomm.
-- **[Mender](https://mender.io/)** and **[qbee](https://qbee.io/)** take another approach: an
-  agent on whatever Linux you already build.
-- **[Avocado OS](https://www.peridio.com/)** from Peridio reached 1.0 in July. Peridio took in
-  the users of the original hosted NervesHub in 2022, and Avocado reads like a
-  language-agnostic take on similar ideas: an immutable Yocto image, applications as system
-  extensions or containers, A/B rollback and a fleet service.
+Me being one of the people running a product based on the open source [NervesHub](https://github.com/nerves-hub) it stings a bit to generalize but big picture Mender provides the same fundamental service to devices. And it is open source. It takes a bit to run though, expects Kubernetes and ~12 containers, MongoDB, NATS and a bucket. I prefer our footprint of a single container, Postgres, optional bucket and Clickhouse.
 
-Language freedom has a price. balena and Ubuntu Core both name 512 MB of RAM as the practical
-floor, and most of these services cost money past a small free tier. We did not find a
-measured side-by-side of image size, memory or boot time against a Nerves firmware, and we
-would like to see one. If you have run that comparison, tell us.
+I read that [hawkBit deprecated their UI](https://github.com/eclipse-hawkbit/hawkbit/blob/304495ae2/docs/content/blog/2023-10-22-vaadin8_ui_discontinuation.md) in a blog post that has gone unpublished on the new website I think. Couldn't find the proper link. hawkBit is solid maintained software to my knowledge but I suppose headless for now.
 
-## Below Linux
+While I prefer our choices and situation over in NervesHub and with the hosted [NervesCloud](https://nervescloud.com). They've been in this longer than we, I respect the effort of maintaining these projects that are heavily relied on for important things. They both predate 2016.
 
-Some people who ask "what is my Nerves" end up on a microcontroller. A few things there share
-the spirit.
+### Other
 
-**[Toit](https://toit.io/)** is the closest technical match we found anywhere: a high-level
-language, live reload with Jaguar and fleet rollouts with Artemis, which you can host
-yourself. It is ESP32 only, and it is now maintained by volunteers.
+[Rugix](https://rugix.org/) is slightly different. It builds you a Debian or Alpine image for the base and you ship software in containers. It seems to cover similar ground with a very different approach.
 
-**[Particle](https://www.particle.io/)** is the closest commercial match: hardware, OS,
-connectivity, updates and a console as one product, in C++. Digi bought it in January.
+## Proprietary platforms
 
-**[Zephyr](https://zephyrproject.org/) with MCUboot** is the durable open foundation for C,
-with a list of update services that plug into it. **ESP-IDF** does the same for Espressif
-chips. Rust's [Embassy](https://embassy.dev/) has a solid A/B bootloader as a library.
-MicroPython has the nicest REPL on small hardware. TinyGo has no update story yet.
+There are tons of them. Balena runs containers for you, Ubuntu Core is a bet on Snaps for IoT, Torizon is a board vendor special, FoundriesFactory got picked up by Qualcomm. Usually the slap stuff down on top of Yocto because it is becoming the case that no-one gets fired for picking Yocto I suppose.
 
-No project plays the NervesHub role down here. Fleet services attach to the bootloader
-instead.
+## Microcontrollers
 
-## Why it is hard to copy
+To people actively working in embedded it is usually fairly clear when a microcontroller is more appropriate versus a board that can run a Linux and consequently is a likely fit for Nerves. And as the Linux boards get ever more powerful so do the MCUs so they have started wrestling on the same turf.
 
-Going through all of this left us with a theory.
+There are a lot of options for microcontrollers. I've touched on some, like Embassy previously.
 
-Nerves works as a bundle because the BEAM is worth bundling. It gives us a runtime to make
-into the firmware, a supervision tree that can stand in for an init system, and a shell worth
-exposing through a fleet server. A language that compiles to a static binary gets much less
-out of that packaging, so its community builds general tools instead. That is a reasonable
-outcome, not a failing.
+**[Toit](https://toit.io/)** is another.
 
-Two other things stood out. Device clouds are being bought by larger companies: Foundries by
-Qualcomm, Memfault by Nordic, Golioth by Canonical, Particle by Digi. And the EU Cyber
-Resilience Act is making signed updates and SBOMs something every device maker has to think
-about. Both make us value the parts you can host and inspect yourself, whichever stack you
-pick.
+**[Zephyr](https://zephyrproject.org/) with MCUboot** is kind of the thing to beat in the space. It is in C so Embassy is probably making a mark with the people who demand Rust.
 
-## So, what should you use?
+## Nothing quite like Nerves?
 
-If the BEAM is on the table, we are biased, and we still think the answer is Nerves, with
-GRiSP worth a look for real-time work. If you write Go for a few Raspberry Pis, try gokrazy.
-If you want full control and have the time, Buildroot or Yocto with RAUC, SWUpdate or Rugix is
-a proven path. If you want any language and can afford the memory and the subscription, the
-container platforms deliver. On a microcontroller, start from Zephyr or ESP-IDF, and try Toit
-if it fits your hardware.
+The goal of Nerves is to get you to the BEAM. Because once your code is running on the BEAM it is very likely you'll have fewer problems. Rather than being just a preference for a language it is very much a matter of wanting the runtime behaviours and featureset. Heck, Elixir was born because José wanted a better runtime essentially.
 
-We went looking for our twin and did not find one. We found a lot of neighbours doing good
-work, and a few ideas we would like to borrow.
+It is interesting that very few projects exist that maintain the kind of board footprint of Nerves and also the relatively high level of tooling and opinions on top. I suppose at a certain point you either simplify and edit down or you go fully general and modular like Yocto. Yocto can argue it has everything Nerves does. Except strong opinions.
 
-If we got something wrong about your project, [tell us](/community/) and we will fix it.
+This is a throughline in successful parts of the BEAM ecosystem. Elixir holds at a tension between the Functional Programming, Type system purists and the Rails productivity hustlers. It is not an obvious line to hold. Same with the Phoenix web framework. Same with the Ash application framework. Trying to hit just right rather than going fully general or fully pure.
+
+And maintaining that tension of design. Maintaining the software itself. Maintaining community interest. Maintaining the trust that people place in the ecosystem so that people willingly ship products with it. It is all hardfought, generally not very exciting, maintenance work.
+
+Every one of these open source projects have put tremendous effort into trying to make a tool for better devices. Which of them I like or not is just opinions and not very important. The fact that people do this and share it is fantastic.
+
+If a project you care about was not represented well here, please write [to me](mailto:lars@underjord.io) or reach out on any other channel I attend. Happy to correct any mistakes and add other people's nuances. If none of these are quite like Nerves it trivially follows that Nerves is not quite like theirs either.
+
+(hold of "Awwww" from the in-studio audience, roll credits)
+
+Thanks for reading this organically typed missive.
