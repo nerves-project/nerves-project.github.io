@@ -69,7 +69,7 @@ on constrained devices.
 **[GRiSP](https://www.grisp.org/)** is the first that should be mentioned.
 Peer Stritzinger is a wild man. He and his team have done some very cool and ambitious
 stuff with GRiSP Metal (the original GRiSP effort) which runs the BEAM on top of RTEMS,
-a real-time OS, talk about Lean OS. Essentially no OS. Coupled with the FreeBSD network
+a real-time OS, talk about lean OS. Essentially no OS. Coupled with the FreeBSD network
 stack. They also offer some flavors that are closer to Nerves' choice of using Buildroot
 for easy compatibility. GRiSP Alloy is the Buildroot variant and I believe they've tooled
 up for Yocto in case anyone needs it as well with GRiSP Forge.
