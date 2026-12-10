@@ -1,7 +1,7 @@
 ---
 title: "Nothing quite like Nerves"
 date: 2026-12-14
-draft: true
+draft: false
 description: >-
   What other frameworks like Nerves are there in other ecosystems? This has
   been a thought of mine for a while so I went spelunking. 
