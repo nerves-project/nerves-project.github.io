@@ -190,7 +190,7 @@ There are answers to most things that Nerves does. They are separate and people 
 
 [Yocto](https://www.yoctoproject.org/), popular in automotive and other controlled environments, heavily backed and from many reports a bit heavy in general. The somewhat heavy abstractions also give very granular builds and it is, I have heard argued, easier to operate at a scale of many configurations of devices. Which I imagine could be true.
 
-We know that Schneider has built some Nerves devices on an unofficial `nerves_system_yocto` and Nerves 2.x would make that type of variant even easier to do. But I digress.
+We know that Schneider Electric has built some Nerves devices on an unofficial `nerves_system_yocto` and Nerves 2.x would make that type of variant even easier to do. But I digress.
 
 ### Updates
 
