@@ -1,6 +1,6 @@
 ---
 title: "Nothing quite like Nerves"
-date: 2026-12-09
+date: 2026-12-14
 draft: true
 description: >-
   What other frameworks like Nerves are there in other ecosystems? This has
@@ -18,7 +18,7 @@ I'll admit my priors. I suffer from BEAM exceptionalism. The fact that something
 runs on the BEAM and lets me do Elixir means I'm very unlikely to look for other
 options. This doesn't mean that Elixir is the best tool for every job and I think
 it is reasonable for people to go "Hey, if I want to build an embedded device in
-Node or Python. What do I pick?" and the answers to that are a lot less clear
+Node or Python, what do I pick?" and the answers to that are a lot less clear
 than I would have expected.
 
 Disclosure: The landscape in this post was researched with LLMs. I simply don't
@@ -29,7 +29,7 @@ half as many other projects.
 
 In summary: There is nothing quite like Nerves out there which I find genuinely
 surprising. Then again with the amount of work put into maintaining Nerves over
-many years, perhaps it is less surprising. But there are many things ou there and
+many years, perhaps it is less surprising. But there are many things out there and
 some of them are quite interesting.
 
 Let's go.
@@ -50,8 +50,8 @@ comparison so let's try to bullet it.
   filesystem, minimize writing to storage for logs, etc.
 - Libraries for controlling important hardware, like networking, from your language
   of choice.
-- Remote shells and easy operating of device at runtime.
-- Development convenience against running device: console, easily ship updates.
+- Remote shells and easy operating of the device at runtime.
+- Development convenience against a running device: console, easily ship updates.
 - Over-the-Air (OTA) update story: fwup laid the ground-work and
   [NervesHub](https://github.com/nerves-hub/) brings the full story.
 - Open source
@@ -71,12 +71,12 @@ Peer Stritzinger is a wild man. He and his team have done some very cool and amb
 stuff with GRiSP Metal (the original GRiSP effort) which runs the BEAM on top of RTEMS,
 a real-time OS, talk about Lean OS. Essentially no OS. Coupled with the FreeBSD network
 stack. They also offer some flavors that are closer to Nerves' choice of using Buildroot
-for easy compatibility. GRiSP Alloy is the buildroot variant and I believe they've tooled
+for easy compatibility. GRiSP Alloy is the Buildroot variant and I believe they've tooled
 up for Yocto in case anyone needs it as well with GRiSP Forge.
 
 Ready to go board selection is smaller than Nerves but credit on starting with their own
 board. The GRiSP 2 is quite neat. They've also done awesome work on cramming the BEAM into
-minimal memory to run it on their yet unreleased GRiSP Nano board. Alloy uses fwup and
+minimal memory to run it on their as yet unreleased GRiSP Nano board. Alloy uses fwup and
 erlinit very similarly to Nerves. Cross-compilation, A/B partitions, SquashFS, separate data
 partition.
 
@@ -89,27 +89,27 @@ limited available experience, documentation and answers to questions available o
 It has been used in serious deployments but has not seen as much use by enthusiasts so
 the public footprint is quite small.
 
-**[Kry10](https://www.kry10.com/)** is possible the most interesting. It is also the least
+**[Kry10](https://www.kry10.com/)** is possibly the most interesting. It is also the least
 relevant if you are kicking tires. It runs the BEAM right on top of the formally verified
 seL4 kernel. Critical infrastructure and defense are the most likely customers. Commercial
 product, call for pricing. It is incredibly cool but not a first step for most of us.
 
 **[AtomVM](https://atomvm.org/)** is a very ambitious re-implementation of an Erlang VM
-with a focus on memory efficiency. They've managed to run Erlang in 400Kb of memory. That's
+with a focus on memory efficiency. They've managed to run Erlang in 400 kB of memory. That's
 wild. We shipped badges for Goatmire that were running AtomVM and it was awesome. It can do
 a lot. You can run Elixir as well. There is a lot of neat tooling, the hardware support 
 covers a decent set of devices. It is more limited and slower than the BEAM itself for
 obvious reasons.
 
 I consider it a very valuable complement to Nerves devices. If your IoT Gateway runs Nerves
-maybe your sensors run AtomVM. But it depends. AtomVM is heavy for an MCU project. But is
+maybe your sensors run AtomVM. But it depends. AtomVM is heavy for an MCU project. But it
 also makes for a very resilient device. It doesn't make a ton of sense to directly compare
 to Nerves.
 
 **[meta-erlang](https://github.com/meta-erlang/meta-erlang)** is a Yocto layer that gives
 you Erlang and/or Elixir. There is also meta-fwup and I believe there is a layer for
 NervesHubLink. This may be the path if you are dealing with a vendor that only ships and
-supports Yocto and you want to run the BEAM. It is not as fully tooled up BEAM experience.
+supports Yocto and you want to run the BEAM. It is not as fully tooled up a BEAM experience.
 Yocto is a massive ecosystem and tackles everything under the sun. I've also heard a lot
 of embedded Linux devs complain bitterly about the experience of working with it. I should
 try it.
@@ -149,8 +149,8 @@ famed [Hubris](https://github.com/oxidecomputer/hubris).
 Also [Ariel OS](https://github.com/ariel-os/ariel-os) which seems to layer more things on top
 of Embassy.
 
-There are absolutely shops shipping embedded Linux system and building their apps in Rust.
-One can only assume they build those on top of Buildroot, Yocto or Ruix. Or just slap them
+There are absolutely shops shipping embedded Linux systems and building their apps in Rust.
+One can only assume they build those on top of Buildroot, Yocto or Rugix. Or just slap them
 on an everyday OS image and call it a day. That last approach is what I call "a mistake".
 
 So microcontrollers are well covered. Nothing quite like Nerves for the larger devices that
@@ -158,7 +158,8 @@ I can find.
 
 ### .NET
 
-With good libraries for wrangling hardware like [dotnet/iot](https://github.com/dotnet/iot).
+With good libraries for wrangling hardware like [dotnet/iot](https://github.com/dotnet/iot)
+one would expect some more frameworks.
 Supposedly people would ship it on a Buildroot, Yocto or similar. Apparently the hardware
 vendor Toradex is pushing their Torizon platform a fair bit in the .NET ecosystem.
 
@@ -170,10 +171,12 @@ everywhere. I've seen a fair number that just ship Raspberry Pi OS (formerly Ras
 then yolo some update mechanisms on apt and call it good. It is a shaky foundation, it no
 make me happy. It can totally work for a decent amount of time.
 
-There are also a lot of Python on Yocto, Buildroot, in containers on Balena and whatnot.
+There is also a lot of Python on Yocto, Buildroot, in containers on Balena and whatnot.
 People do all sorts of things.
 
 For MCUs there is of course MicroPython which seems quite popular.
+
+### JavaScript
 
 In JavaScript (Node, Deno, Bun, whatever) there isn't anything obvious that I could find. The thing that comes up is [Node-RED](https://nodered.org/). That is an application runtime rather than an embedded framework. It still needs to sit on top of something. It pretty much cares about the stuff that Nerves doesn't engage with. Interestingly there is also [Erlang RED](https://github.com/gorenje/erlang-red) which supports Elixir and does the Node-RED thing on the runtime I'm partial to. People should try it on Nerves and tell us how it is.
 
@@ -185,15 +188,15 @@ There are answers to most things that Nerves does. They are separate and people 
 
 [Buildroot](https://buildroot.org/) is what Nerves uses and many others do as well. The leaner Linux system build tool.
 
-[Yocto](https://www.yoctoproject.org/) popular in automotive and other controlled environments, heavily backed and from many reports a bit heavy in general. The somewhat heavy abstractions also give very granular builds and, I have heard argued, is easier to operate at a scale of many configurations of devices. Which I imagine could be true.
+[Yocto](https://www.yoctoproject.org/), popular in automotive and other controlled environments, heavily backed and from many reports a bit heavy in general. The somewhat heavy abstractions also give very granular builds and it is, I have heard argued, easier to operate at a scale of many configurations of devices. Which I imagine could be true.
 
 We know that Schneider has built some Nerves devices on an unofficial `nerves_system_yocto` and Nerves 2.x would make that type of variant even easier to do. But I digress.
 
 ### Updates
 
-[SWUpdate](https://swupdate.org/) seems to be the OG of the bunch with Kconfig (matching Linux, Buildroot, U-boot) for configuring the build. Very open-ended, it can do all variants essentially.
+[SWUpdate](https://swupdate.org/) seems to be the OG of the bunch with Kconfig (matching Linux, Buildroot, U-Boot) for configuring the build. Very open-ended, it can do all variants essentially.
 
-[RAUC](https://rauc.io/) is the more modern and opinionated sibling and not unfamiliar if you've used fwup though they make some different choices. Required firmware signing.
+[RAUC](https://rauc.io/) is the more modern and opinionated sibling and not unfamiliar if you've used fwup though they make some different choices. Requires firmware signing.
 
 Both of these assume they'll be backed by [Eclipse hawkBit](https://eclipse.dev/hawkbit/), [Mender](https://mender.io/) or something custom.
 
@@ -201,15 +204,15 @@ Me being one of the people running a product based on the open source [NervesHub
 
 I read that [hawkBit deprecated their UI](https://github.com/eclipse-hawkbit/hawkbit/blob/304495ae2/docs/content/blog/2023-10-22-vaadin8_ui_discontinuation.md) in a blog post that has gone unpublished on the new website I think. Couldn't find the proper link. hawkBit is solid maintained software to my knowledge but I suppose headless for now.
 
-While I prefer our choices and situation over in NervesHub and with the hosted [NervesCloud](https://nervescloud.com). They've been in this longer than we, I respect the effort of maintaining these projects that are heavily relied on for important things. They both predate 2016.
+While I prefer our choices and situation over in NervesHub and with the hosted [NervesCloud](https://nervescloud.com), they've been in this longer than we. I respect the effort of maintaining these projects that are heavily relied on for important things. They both predate 2016.
 
 ### Other
 
-[Rugix](https://rugix.org/) is slightly different. It builds you a Debian or Alpine image for the base and you ship software in containers. It seems to cover similar ground with a very different approach.
+[Rugix](https://rugix.org/) is slightly different. It builds you a Debian or Alpine image for the base. It seems to cover similar ground with a very different approach.
 
-## Proprietary platforms
+## Commercial platforms
 
-There are tons of them. Balena runs containers for you, Ubuntu Core is a bet on Snaps for IoT, Torizon is a board vendor special, FoundriesFactory got picked up by Qualcomm. Usually the slap stuff down on top of Yocto because it is becoming the case that no-one gets fired for picking Yocto I suppose.
+There are tons of them. Balena runs containers for you, Ubuntu Core is a bet on Snaps for IoT, Torizon is a board vendor special, FoundriesFactory got picked up by Qualcomm. Usually they slap stuff down on top of Yocto because it is becoming the case that no-one gets fired for picking Yocto I suppose.
 
 ## Microcontrollers
 
@@ -227,14 +230,14 @@ The goal of Nerves is to get you to the BEAM. Because once your code is running 
 
 It is interesting that very few projects exist that maintain the kind of board footprint of Nerves and also the relatively high level of tooling and opinions on top. I suppose at a certain point you either simplify and edit down or you go fully general and modular like Yocto. Yocto can argue it has everything Nerves does. Except strong opinions.
 
-This is a throughline in successful parts of the BEAM ecosystem. Elixir holds at a tension between the Functional Programming, Type system purists and the Rails productivity hustlers. It is not an obvious line to hold. Same with the Phoenix web framework. Same with the Ash application framework. Trying to hit just right rather than going fully general or fully pure.
+This is a throughline in successful parts of the BEAM ecosystem. Elixir holds a tension between the Functional Programming, Type system purists and the Rails productivity hustlers. It is not an obvious line to hold. Same with the Phoenix web framework. Same with the Ash application framework. Trying to hit just right rather than going fully general or fully pure.
 
-And maintaining that tension of design. Maintaining the software itself. Maintaining community interest. Maintaining the trust that people place in the ecosystem so that people willingly ship products with it. It is all hardfought, generally not very exciting, maintenance work.
+And maintaining that tension of design. Maintaining the software itself. Maintaining community interest. Maintaining the trust that people place in the ecosystem so that people willingly ship products with it. It is all hard-fought, generally not very exciting, maintenance work.
 
-Every one of these open source projects have put tremendous effort into trying to make a tool for better devices. Which of them I like or not is just opinions and not very important. The fact that people do this and share it is fantastic.
+Every one of these open source projects has put tremendous effort into trying to make a tool for better devices. Which of them I like or not is just opinions and not very important. The fact that people do this and share it is fantastic.
 
 If a project you care about was not represented well here, please write [to me](mailto:lars@underjord.io) or reach out on any other channel I attend. Happy to correct any mistakes and add other people's nuances. If none of these are quite like Nerves it trivially follows that Nerves is not quite like theirs either.
 
-(hold of "Awwww" from the in-studio audience, roll credits)
+(hold for "Awwww" from the in-studio audience, roll credits)
 
 Thanks for reading this organically typed missive.
