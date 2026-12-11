@@ -134,7 +134,7 @@ for necessary bits.
 
 It seems like a cool and opinionated project but not widely used. If I was in the gopher
 spaces maybe I'd have heard more noise though so that could be silos hiding the signal.
-Maintainer has stated in an issue that there are no known production uses.
+Maintainer has [stated in an issue](https://github.com/gokrazy/gokrazy/issues/89#issuecomment-2550547689) in the past that he is not aware of any production uses of the framework.
 
 ## Rust, Python, JavaScript and .NET
 
@@ -208,7 +208,7 @@ While I prefer our choices and situation over in NervesHub and with the hosted [
 
 ### Other
 
-[Rugix](https://rugix.org/) is slightly different. It builds you a Debian or Alpine image for the base. It seems to cover similar ground with a very different approach.
+[Rugix](https://rugix.org/) is slightly different. It builds you a Debian or Alpine image for the base. It seems to cover similar ground with a somewhat different approach. Updates are handled by Rugix Ctrl. Image builds are done by Rugix Bakery. Rugix Admin provides a web UI on the device. Read-only filesystem, A/B updates. Init is based on systemd. It supports a variety of base layers: Debian, Alpine, Yokto Poky. An optional apps feature for running containers. Board support is essentially RPi boards and generic EFI from an early read. This is probably the closest to Nerves in terms of scope.
 
 ## Commercial platforms
 
