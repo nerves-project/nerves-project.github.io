@@ -228,7 +228,7 @@ There are a lot of options for microcontrollers. I've touched on some, like Emba
 
 The goal of Nerves is to get you to the BEAM. Because once your code is running on the BEAM it is very likely you'll have fewer problems. Rather than being just a preference for a language it is very much a matter of wanting the runtime behaviours and featureset. Heck, Elixir was born because José wanted a better runtime essentially.
 
-It is interesting that very few projects exist that maintain the kind of board footprint of Nerves and also the relatively high level of tooling and opinions on top. I suppose at a certain point you either simplify and edit down or you go fully general and modular like Yocto. Yocto can argue it has everything Nerves does. Except strong opinions. Or a fast development cycle.
+It is interesting that very few projects exist that maintain the kind of board footprint of Nerves and also the relatively high level of tooling and opinions on top. I suppose at a certain point you either simplify and edit down or you go fully general and modular like Yocto. Yocto can argue it has everything Nerves does. Except strong opinions. Or, according to a friend, a fast development cycle.
 
 This is a throughline in successful parts of the BEAM ecosystem. Elixir holds a tension between the Functional Programming, Type system purists and the Rails productivity hustlers. It is not an obvious line to hold. Same with the Phoenix web framework. Same with the Ash application framework. Trying to hit just right rather than going fully general or fully pure.
 
