@@ -132,6 +132,12 @@
 
 // ---------------------------------------------------------------- case study header
 
+// A gadget can hang a backdrop behind the top of the page (place="backdrop").
+.case-page {
+  position: relative;
+  isolation: isolate;
+}
+
 .case-head {
   display: flex;
   flex-direction: column;

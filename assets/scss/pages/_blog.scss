@@ -596,6 +596,9 @@
 // ================================================================ issue and post pages
 
 .post {
+  // a gadget can hang a backdrop behind the top of the page (place="backdrop")
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(180px, 250px) minmax(0, 720px);
   grid-template-areas:

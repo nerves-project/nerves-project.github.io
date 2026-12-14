@@ -1,0 +1,87 @@
+{{- /*
+  A gadget: a small interactive piece in a post or case study, from assets/gadgets/NAME/.
+
+    {{< gadget name="robofeed" caption="The machines, running." >}}
+    What shows without JavaScript or while it loads (Markdown).
+    {{< /gadget >}}
+
+  Short forms: {{< gadget robofeed >}} and {{< gadget name="robofeed" />}}.
+
+  Parameters: name, caption (Markdown), ratio (the stage's aspect ratio, default 16/10),
+  ratio_mobile (on phones; default ratio), place, and any others, which go to the gadget as
+  params (all strings). The ratios are set here rather than in the gadget's styles, which load
+  later, so the page doesn't move when it starts.
+
+  place (assets/scss/_gadgets.scss):
+    (none)     a figure in the column
+    bleed      in the column's flow, its stage running out to the right edge of the window,
+               with no background (ratio is of the column's width)
+    backdrop   behind the top of the page, out of the flow, decoration only; width and height
+               (CSS lengths) set its size, from the page's top right corner
+
+  The folder holds:
+    index.js     the module (required): export function mount(el, { stage, files, params })
+    style.scss   its styles (optional), compiled with the site's Sass
+    files/       anything else it loads (models, images, data), published as they are
+
+  Nothing of a gadget is on a page that doesn't use it: its module and styles load when it
+  comes near the screen (assets/js/gadgets.js), and its files when the module asks for them.
+*/ -}}
+{{- $name := .Get "name" | default (.Get 0) -}}
+{{- if not $name }}{{ errorf "gadget: no name (%s)" .Position }}{{ end -}}
+{{- $dir := printf "gadgets/%s" $name -}}
+{{- $entry := resources.Get (printf "%s/index.js" $dir) -}}
+{{- if not $entry }}{{ errorf "gadget %q: assets/%s/index.js is missing (%s)" $name $dir .Position }}{{ end -}}
+
+{{- $js := $entry | js.Build (dict "format" "esm" "target" "es2020" "minify" (not hugo.IsServer) "targetPath" (printf "%s/index.js" $dir)) -}}
+{{- if not hugo.IsServer }}{{ $js = $js | fingerprint }}{{ end -}}
+
+{{- $css := "" -}}
+{{- with resources.Get (printf "%s/style.scss" $dir) -}}
+  {{- $c := . | css.Sass (dict "targetPath" (printf "%s/style.css" $dir) "enableSourceMap" hugo.IsServer) -}}
+  {{- if not hugo.IsServer }}{{ $c = $c | minify | fingerprint }}{{ end -}}
+  {{- $css = $c.RelPermalink -}}
+{{- end -}}
+
+{{- /* files/ keeps its layout: files/models/a.glb is "models/a.glb" to the gadget */ -}}
+{{- $files := dict -}}
+{{- $prefix := printf "%s/files/" $dir -}}
+{{- range resources.Match (printf "%s/files/**" $dir) -}}
+  {{- $f := . -}}
+  {{- if not hugo.IsServer }}{{ $f = . | fingerprint }}{{ end -}}
+  {{- $key := strings.TrimPrefix "/" .Name | strings.TrimPrefix $prefix -}}
+  {{- $files = merge $files (dict $key $f.RelPermalink) -}}
+{{- end -}}
+
+{{- $params := dict -}}
+{{- $own := slice "name" "caption" "ratio" "ratio_mobile" "place" "width" "height" -}}
+{{- if .IsNamedParams -}}
+  {{- range $k, $v := .Params -}}
+    {{- if not (in $own $k) }}{{ $params = merge $params (dict $k $v) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $place := .Get "place" -}}
+{{- if and $place (not (in (slice "bleed" "backdrop") $place)) }}{{ errorf "gadget %q: no place %q (%s)" $name $place .Position }}{{ end -}}
+
+{{- $inner := strings.TrimSpace .Inner -}}
+<figure class="gadget gadget--{{ $name }}{{ with $place }} gadget--{{ . }}{{ end }}"
+  {{- if eq $place "backdrop" }} aria-hidden="true"{{ end }} data-gadget="{{ $name }}" data-gadget-src="{{ $js.RelPermalink }}"
+  {{- with $css }} data-gadget-css="{{ . }}"{{ end }}
+  {{- with $files }} data-gadget-files="{{ jsonify . }}"{{ end }}
+  {{- with $params }} data-gadget-params="{{ jsonify . }}"{{ end }}
+  {{- $style := slice -}}
+  {{- with .Get "ratio" }}{{ $style = $style | append (printf "--gadget-ratio: %s" .) }}{{ end -}}
+  {{- with .Get "ratio_mobile" }}{{ $style = $style | append (printf "--gadget-ratio-mobile: %s" .) }}{{ end -}}
+  {{- with .Get "width" }}{{ $style = $style | append (printf "--gadget-width: %s" .) }}{{ end -}}
+  {{- with .Get "height" }}{{ $style = $style | append (printf "--gadget-height: %s" .) }}{{ end -}}
+  {{- with $style }} style="{{ delimit . "; " | safeCSS }}"{{ end }}>
+  <div class="gadget__stage">
+    {{- with $inner }}
+    <div class="gadget__fallback">{{ . | $.Page.RenderString (dict "display" "block") }}</div>
+    {{- end }}
+  </div>
+  {{- with .Get "caption" }}
+  <figcaption class="gadget__caption">{{ . | $.Page.RenderString }}</figcaption>
+  {{- end }}
+</figure>
+{{- /**/ -}}

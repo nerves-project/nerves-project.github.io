@@ -29,6 +29,46 @@ use it rather than running `hugo server` directly.
 
 Visit [localhost:1313](http://localhost:1313).
 
+## Gadgets
+
+A gadget is a small interactive piece for a blog post or case study: a 3D model, a
+diagram you can play with, a live chart. Each lives in its own folder in
+`assets/gadgets/NAME/` and goes into a page with the `gadget` shortcode:
+
+```markdown
+{{< gadget name="robofeed" caption="The machines, running." >}}
+What shows without JavaScript and while it loads.
+{{< /gadget >}}
+```
+
+The folder holds:
+
+- `index.js`, the module: `export function mount(figure, { stage, files, params })`.
+  `stage` is the element to draw in, `files` maps each file in `files/` to its URL
+  and `params` holds the shortcode's other parameters. It can import npm packages
+  (from `package.json`); Hugo bundles them into the module.
+- `style.scss`, its styles (optional).
+- `files/`, anything it loads, such as models, images or data (optional).
+
+A page that doesn't use a gadget loads nothing of it. On a page that does,
+`assets/js/gadgets.js` loads the module and its styles when the gadget comes
+near the screen; until then, and if it fails, the fallback shows. The frame the
+gadget sits in, and the room it keeps on the page, are in
+`assets/scss/_gadgets.scss`; `ratio` sets its shape (`ratio="4/3"`, default 16/10)
+and `ratio_mobile` its shape on phones.
+
+`place` puts a gadget somewhere other than in a frame in the column:
+
+- `place="bleed"`: in the flow of the text, with no frame or background, and
+  running out to the right edge of the window.
+- `place="backdrop"`: behind the top of the page, out of the flow, as
+  decoration. `width` and `height` (CSS lengths) set its size, from the page's
+  top right corner.
+
+`robofeed`, in the TAGBASE case study, is an example of both: a graphite sketch
+of a machine behind the start of the page, and each machine running in a band
+next to its part of the text (three.js and three models).
+
 ## Release activity from Hex.pm
 
 `hex_packages.txt` lists the Nerves packages on Hex.pm that we track, one per

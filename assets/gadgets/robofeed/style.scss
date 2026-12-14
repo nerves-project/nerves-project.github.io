@@ -1,0 +1,86 @@
+// RoboFeed on the page: no frame and no background. The machines stand on the paper and the
+// sketch is drawn on it.
+
+// ---------------------------------------------------------------- the running machine
+
+.rf-live {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;              // live.js fades it in as the machine comes in
+  pointer-events: none;
+  // soft edges at the top, bottom and the column's side
+  $edges: linear-gradient(to right, transparent, #000 3%),
+    linear-gradient(transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-image: $edges;
+  -webkit-mask-composite: source-in;
+  mask-image: $edges;
+  mask-composite: intersect;
+}
+
+// A view (mode="view") is for turning around.
+.rf-live--view {
+  pointer-events: auto;
+  cursor: grab;
+  &:active { cursor: grabbing; }
+}
+
+// Pause and run: small, in pencil, at the top of the band where the text starts.
+.rf-toggle {
+  position: absolute;
+  z-index: 1;
+  left: var(--gadget-bleed-left, 0px);
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: rgba(251, 248, 241, 0.8);     // --sheet
+  color: var(--pencil);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s, color 0.15s, border-color 0.15s;
+  .rf-on & { opacity: 0.55; pointer-events: auto; }
+  .rf-on &:hover,
+  .rf-on &:focus-visible { opacity: 1; color: var(--ink); border-color: var(--rule-2); }
+  &:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+}
+
+// ---------------------------------------------------------------- the sketch
+
+.rf-sketch {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  .rf-on & { opacity: 0.28; }
+  // it fades away down the page and towards the text's start
+  $fade: linear-gradient(transparent, #000 3%, #000 84%, transparent),
+    linear-gradient(to right, transparent, #000 22%);
+  -webkit-mask-image: $fade;
+  -webkit-mask-composite: source-in;
+  mask-image: $fade;
+  mask-composite: intersect;
+}
+// on a phone it is drawn lower, across the column, under the summary
+@media (max-width: 719.98px) {
+  .rf-sketch {
+    $fade: linear-gradient(transparent 50%, #000 58%, #000 84%, transparent 96%);
+    -webkit-mask-image: $fade;
+    mask-image: $fade;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rf-sketch { transition: none; }
+}
