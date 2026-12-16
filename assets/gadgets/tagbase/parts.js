@@ -35,6 +35,7 @@ export function centre(o) {
 // set(angle) turns them, in radians, right-handed about the axis.
 export function spinner(root, objects, at, axis) {
   const pivot = new THREE.Group()
+  pivot.userData.rigid = true          // what is under it moves as one (see flatten)
   pivot.position.copy(M(...at))
   root.add(pivot)
   root.updateMatrixWorld(true)
@@ -188,6 +189,7 @@ export function paperLoop({ spoolX, axisZ, r, y0, y1, thickness = 0.35, strip, s
   const outer = new THREE.Mesh(face(0, true), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.75 }))
   const inner = new THREE.Mesh(face(thickness, false), new THREE.MeshStandardMaterial({ color: 0xe3e3d8, roughness: 0.8 }))
   const group = new THREE.Group()
+  group.userData.keep = true           // its own meshes, left as they are
   group.add(outer, inner)
   outer.castShadow = inner.castShadow = outer.receiveShadow = inner.receiveShadow = true
 
@@ -216,7 +218,7 @@ export function rfField({ from, to, glow: glowAt, radius }) {
   const len = axis.length()
   const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.clone().normalize())
   const group = new THREE.Group()
-  group.userData.noAO = true
+  group.userData.noAO = group.userData.keep = true
   const r = radius * 0.001
 
   const field = new THREE.Group()

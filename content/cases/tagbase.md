@@ -21,6 +21,8 @@ product: Cryptographically verified NFC tags
 uses: Nerves, Phoenix LiveView, Erlang distribution
 ---
 
+{{< gadget name="tagbase" place="backdrop" mode="sketch" machine="v3" width="min(1320px, 100%)" height="1000px" />}}
+
 At midnight on a balcony in Austria Manuel Mertl felt tears welling up. This could work.
 
 He'd come up with the business idea of cryptographically verifying the authenticity of goods
@@ -63,9 +65,7 @@ middle of the night. From 5 minutes to 1.5 seconds.
 This work was the foundation for the V1 machine. A prototype of automating the process for 
 programming the tags.
 
-{{< gadget name="robofeed" ratio="3/2" ratio_mobile="4/5" caption="The three RoboFeed machines, running. Drag to turn them." >}}
-The RoboFeed machines, V1 to V3.
-{{< /gadget >}}
+{{< gadget name="tagbase" place="bleed" machine="v1" ratio="3/2" ratio_mobile="4/3" />}}
 
 Mario had plenty of prior Elixir experience and he had actually shipped with Nerves before when
 he helped his nephew automate tomato-growing for his diploma project. This device 
@@ -145,6 +145,8 @@ he helped his nephew automate tomato-growing for his diploma project. This devic
 
 ### V2 (winter and spring 2026)
 
+{{< gadget name="tagbase" place="bleed" machine="v2" ratio="3/2" ratio_mobile="4/3" />}}
+
 - A real NFC roll
 - The PN7160 board straight from NXP, on I2C: much faster than the PN532
 - Writes with the tape standing still: about 400 ms per write, under 500 ms for sure
@@ -153,6 +155,8 @@ he helped his nephew automate tomato-growing for his diploma project. This devic
 - Designed at home and in about five sessions at the accent Makerspace in Tulln, with guests from industry and a Slovak university
 
 ### V3 (summer and autumn 2026)
+
+{{< gadget name="tagbase" place="bleed" machine="v3" ratio="3/2" ratio_mobile="4/3" />}}
 
 - The NXP board blocked the pins for the second motor driver: V3 uses a loose ELECHOUSE PN7160 module on cables
 - The roll turned horizontal: the tags rest on a disc and gravity handles the slack
@@ -209,3 +213,5 @@ he helped his nephew automate tomato-growing for his diploma project. This devic
 - Telemetry + AI + “improve this”
 - Elixir and Nerves built the puzzle pieces long before they were needed
 - Now they combine them and let the AI fly
+
+{{< gadget name="tagbase" place="bleed" mode="view" machine="v3" ratio="3/2" ratio_mobile="1/1" />}}

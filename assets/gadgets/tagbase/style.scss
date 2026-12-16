@@ -1,9 +1,9 @@
-// RoboFeed on the page: no frame and no background. The machines stand on the paper and the
+// On the page: no frame and no background. The machines stand on the paper and the
 // sketch is drawn on it.
 
 // ---------------------------------------------------------------- the running machine
 
-.rf-live {
+.tb-live {
   position: absolute;
   inset: 0;
   display: block;
@@ -21,14 +21,14 @@
 }
 
 // A view (mode="view") is for turning around.
-.rf-live--view {
+.tb-live--view {
   pointer-events: auto;
   cursor: grab;
   &:active { cursor: grabbing; }
 }
 
 // Pause and run: small, in pencil, at the top of the band where the text starts.
-.rf-toggle {
+.tb-toggle {
   position: absolute;
   z-index: 1;
   left: var(--gadget-bleed-left, 0px);
@@ -46,15 +46,47 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s, color 0.15s, border-color 0.15s;
-  .rf-on & { opacity: 0.55; pointer-events: auto; }
-  .rf-on &:hover,
-  .rf-on &:focus-visible { opacity: 1; color: var(--ink); border-color: var(--rule-2); }
+  .tb-on & { opacity: 0.55; pointer-events: auto; }
+  .tb-on &:hover,
+  .tb-on &:focus-visible { opacity: 1; color: var(--ink); border-color: var(--rule-2); }
   &:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+}
+
+// A view's machines: V1 | V2 | V3, beside the pause button.
+.tb-tabs {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: calc(var(--gadget-bleed-left, 0px) + 40px);
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: rgba(251, 248, 241, 0.8);     // --sheet
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  .tb-on & { opacity: 1; pointer-events: auto; }
+  button {
+    height: 24px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    font: 700 12px/24px var(--sans);
+    color: var(--pencil-2);
+    cursor: pointer;
+    transition: color 0.15s, background-color 0.15s;
+    &:hover { color: var(--ink); }
+    &[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+    &:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+  }
 }
 
 // ---------------------------------------------------------------- the sketch
 
-.rf-sketch {
+.tb-sketch {
   position: absolute;
   inset: 0;
   display: block;
@@ -64,7 +96,7 @@
   object-position: right top;
   opacity: 0;
   transition: opacity 1.2s ease;
-  .rf-on & { opacity: 0.28; }
+  .tb-on & { opacity: 0.28; }
   // it fades away down the page and towards the text's start
   $fade: linear-gradient(transparent, #000 3%, #000 84%, transparent),
     linear-gradient(to right, transparent, #000 22%);
@@ -75,12 +107,12 @@
 }
 // on a phone it is drawn lower, across the column, under the summary
 @media (max-width: 719.98px) {
-  .rf-sketch {
+  .tb-sketch {
     $fade: linear-gradient(transparent 50%, #000 58%, #000 84%, transparent 96%);
     -webkit-mask-image: $fade;
     mask-image: $fade;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rf-sketch { transition: none; }
+  .tb-sketch { transition: none; }
 }

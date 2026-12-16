@@ -1,4 +1,4 @@
-// The three RoboFeed machines: what each is, how it moves and what turns when it does.
+// TAGBASE's three machines: what each is, how it moves and what turns when it does.
 //
 // A machine runs a program over and over: moves of the tape (mm in ms) and writes (ms). All
 // that turns is driven by s, how far the tape has moved (mm): the tape's texture slides along
@@ -17,20 +17,20 @@ const TILES = 16          // tags in the web's texture: more than the web shows 
 // callouts with their leaders, and a title block.
 export const MACHINES = {
   v1: {
-    file: 'robofeed-v1.glb',
+    file: 'tagbase-v1.glb',
     name: 'V1',
     side: { dir: [0.38, 0.26, 1] },
     rig: rigV1,
   },
   v2: {
-    file: 'robofeed-v2.glb',
+    file: 'tagbase-v2.glb',
     name: 'V2',
     turn: Math.PI,        // the rolls toward the camera
     side: { dir: [0.4, 0.3, 1] },
     rig: rigV2,
   },
   v3: {
-    file: 'robofeed-v3.glb',
+    file: 'tagbase-v3.glb',
     name: 'V3',
     side: { dir: [0.42, 0.42, -1] },
     sketch: {
@@ -51,7 +51,7 @@ export const MACHINES = {
         { at: [-14, -66, 66], to: [-20, -128], text: 'Raspberry Pi 3B' },
         { at: [161, -48, 112], to: [150, -128], text: 'Tag roll, empty' },
       ],
-      title: { at: [40, -116, 0], lines: ['RoboFeed V3', 'Top view · mm'] },
+      title: { at: [40, -116, 0], lines: ['V3', 'Top view · mm'] },
     },
     rig: rigV3,
   },

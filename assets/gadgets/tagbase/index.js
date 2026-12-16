@@ -1,4 +1,4 @@
-// RoboFeed: TAGBASE's three NFC tag-writing machines (V1, V2, V3), from their CAD models (files/).
+// tagbase: TAGBASE's three NFC tag-writing machines (V1, V2, V3), from their CAD models (files/).
 //
 //   mode="sketch"   the machine drawn in graphite, as a backdrop (sketch.js)
 //   mode="view"     the whole machine running, to turn around and look at (live.js)

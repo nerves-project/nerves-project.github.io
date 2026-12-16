@@ -7,7 +7,8 @@
 // a small pause button, which holds for all of them.
 //
 // mode="view" is the whole machine to look at: it turns slowly until it is dragged, a drag
-// turns it, a pinch (or ctrl / ⌘ and the wheel) zooms and a double click puts it back.
+// turns it, the wheel or a pinch zooms, a double click puts it back, and V1, V2 and V3 can be
+// switched between.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
@@ -16,7 +17,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { MACHINES, runner } from './machines.js'
-import { loader, placeOnFloor, frame, extents, dispose, letGo } from './stage.js'
+import { loader, placeOnFloor, flatten, frame, extents, dispose, letGo } from './stage.js'
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches
 const IN_MS = 1800, OUT_MS = 900
@@ -25,6 +26,11 @@ const FILL = 0.97        // of the band's height the machine fills, at the least
 const WIDE = 1.3         // band widths the machine spans, at the least: the right of it is cut off
 const LEFT = 0.05        // where its left end is, across the band
 const HOME = [0.55, 0.42, 0.62]   // where a view looks from, to begin with
+// Light on the reader's machine: a running machine draws at 30 frames a second (its moves are
+// slow), at full rate only while it slides in or out or is being turned; and at most 1.5
+// device pixels a pixel. (Its shading, the ambient occlusion, goes blotchy at any less.)
+const FRAME_MS = 1000 / 30 - 4   // the 4: a frame that comes a little early still counts
+const PIXELS = 1.5
 
 const bands = []
 let active = null
@@ -32,7 +38,7 @@ let playing = !REDUCED
 
 export function mountLive(figure, { stage, files, params }) {
   const def = MACHINES[params.machine] || MACHINES.v3
-  bands.push(new Band(figure, stage, def, files[def.file], params))
+  bands.push(new Band(figure, stage, def, files, params))
 }
 
 // The band most in view (and enough of it) becomes the live one.
@@ -57,14 +63,32 @@ const ICONS = {
 }
 
 class Band {
-  constructor(figure, stage, def, url, params) {
-    Object.assign(this, { figure, stage, def, url, params, seen: 0, onScreen: false, live: null })
+  constructor(figure, stage, def, files, params) {
+    Object.assign(this, { figure, stage, def, files, params, seen: 0, onScreen: false, live: null })
     this.button = document.createElement('button')
     this.button.type = 'button'
-    this.button.className = 'rf-toggle'
+    this.button.className = 'tb-toggle'
     this.button.addEventListener('click', () => setPlaying(!playing))
     stage.append(this.button)
     this.paintButton()
+
+    // a view can show any of the machines
+    if (params.mode === 'view') {
+      this.tabs = document.createElement('div')
+      this.tabs.className = 'tb-tabs'
+      this.tabs.setAttribute('role', 'group')
+      this.tabs.setAttribute('aria-label', 'Machine')
+      for (const [id, d] of Object.entries(MACHINES)) {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.textContent = d.name
+        b.dataset.id = id
+        b.addEventListener('click', () => this.show(id))
+        this.tabs.append(b)
+      }
+      stage.append(this.tabs)
+      this.paintTabs()
+    }
 
     const steps = Array.from({ length: 21 }, (_, i) => i / 20)
     new IntersectionObserver(([e]) => {
@@ -82,6 +106,22 @@ class Band {
     this.button.setAttribute('aria-label', `${playing ? 'Pause' : 'Run'} machine ${this.def.name}`)
   }
 
+  paintTabs() {
+    for (const b of this.tabs.children) b.setAttribute('aria-pressed', MACHINES[b.dataset.id] === this.def)
+  }
+
+  // Another machine in this band: the one on show goes, the new one comes in.
+  show(id) {
+    if (MACHINES[id] === this.def) return
+    this.def = MACHINES[id]
+    this.paintTabs()
+    this.paintButton()
+    const was = this.live
+    this.live = null
+    was?.goOut(() => was.destroy(), { switching: true })
+    if (active === this) this.enter()
+  }
+
   async enter() {
     if (this.live) { this.live.stay(); return }      // it was on its way out: back it comes
     const live = new Live(this)
@@ -89,7 +129,7 @@ class Band {
     try {
       await live.load()
     } catch (err) {
-      console.error(`robofeed ${this.def.name}:`, err)
+      console.error(`tagbase ${live.def.name}:`, err)
       live.destroy()
       if (this.live === live) this.live = null
       return
@@ -112,15 +152,18 @@ class Band {
 class Live {
   constructor(band) {
     this.band = band
+    this.def = band.def
+    this.url = band.files[band.def.file]
     const canvas = document.createElement('canvas')
-    canvas.className = 'rf-live'
+    canvas.className = 'tb-live'
     canvas.setAttribute('aria-hidden', 'true')
     band.stage.prepend(canvas)
     this.canvas = canvas
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+    // low-power: a decoration should not wake a laptop's second GPU
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
     renderer.setClearColor(0x000000, 0)
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, PIXELS))
     renderer.toneMapping = THREE.AgXToneMapping
     renderer.toneMappingExposure = 1.3
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -141,9 +184,11 @@ class Live {
     this.sun.shadow.bias = -0.0002
     this.sun.shadow.normalBias = 0.0015
     this.rim = new THREE.DirectionalLight(0xfff8ee, 0.9)
-    scene.add(this.sun, this.sun.target, this.rim, this.rim.target, new THREE.HemisphereLight(0xffffff, 0x6b6257, 0.5))
-    // the machine and its floor slide in and out together
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6257, 0.5))
+    // the machine, its floor and its lights slide in and out together, so the shadow map
+    // stays as it is while it moves
     this.slide = new THREE.Group()
+    this.slide.add(this.sun, this.sun.target, this.rim, this.rim.target)
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.22 }))
     ground.rotation.x = -Math.PI / 2
     ground.position.y = -0.0005
@@ -153,7 +198,7 @@ class Live {
     this.scene = scene
 
     this.camera = new THREE.PerspectiveCamera(24, 1, 0.005, 30)
-    this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType }))
+    this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 2, type: THREE.HalfFloatType }))
     this.composer.addPass(new RenderPass(scene, this.camera))
     this.ao = new GTAOPass(scene, this.camera, 1, 1)
     this.ao.updateGtaoMaterial({ radius: 0.035, distanceExponent: 1.5, thickness: 0.04, scale: 1.2, samples: 12 })
@@ -166,10 +211,10 @@ class Live {
 
     // a view: the reader turns it
     if (band.params.mode === 'view') {
-      canvas.classList.add('rf-live--view')
+      canvas.classList.add('tb-live--view')
       canvas.removeAttribute('aria-hidden')
       canvas.setAttribute('role', 'img')
-      canvas.setAttribute('aria-label', `RoboFeed ${band.def.name}, a 3D model that can be turned around`)
+      canvas.setAttribute('aria-label', `Machine ${this.def.name}, a 3D model that can be turned around`)
       const controls = new OrbitControls(this.camera, canvas)
       controls.enableDamping = true
       controls.dampingFactor = 0.08
@@ -177,9 +222,8 @@ class Live {
       controls.maxPolarAngle = Math.PI * 0.48     // not under the floor
       controls.autoRotateSpeed = 0.5
       canvas.style.touchAction = 'pan-y'          // a finger turns it sideways and scrolls the page up and down
-      // the wheel scrolls the page; with ctrl or ⌘ (as a trackpad's pinch comes) it zooms
-      canvas.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) e.stopImmediatePropagation() }, { capture: true })
-      controls.addEventListener('start', () => { this.touched = true; this.wake() })
+      controls.addEventListener('start', () => { this.touched = this.held = true; this.wake() })
+      controls.addEventListener('end', () => { this.held = false; this.smoothUntil = performance.now() + 1000 })   // damping
       controls.addEventListener('change', () => { this.dirty = 2; this.wake() })
       canvas.addEventListener('dblclick', () => { this.touched = false; this.aim(); this.wake() })
       this.controls = controls
@@ -198,8 +242,8 @@ class Live {
   }
 
   async load() {
-    const { def } = this.band
-    const gltf = await loader.loadAsync(this.band.url)
+    const { def } = this
+    const gltf = await loader.loadAsync(this.url)
     if (this.gone) { dispose(gltf.scene); return }
     const root = gltf.scene
     root.traverse((o) => {
@@ -212,6 +256,7 @@ class Live {
     this.rig = def.rig(root)
     root.traverse((o) => { if (o.userData.noAO) o.castShadow = false })
     const placed = placeOnFloor(root, def.turn)
+    flatten(root)          // after placeOnFloor, which samples the meshes as they came
     this.root = root
     this.points = placed.points
     this.slide.add(root)
@@ -309,16 +354,16 @@ class Live {
 
   // From off the right edge to its place.
   comeIn() {
-    this.band.figure.classList.add('rf-on')
+    this.band.figure.classList.add('tb-on')
     this.renderer.shadowMap.needsUpdate = true
     if (REDUCED) { this.offset = 0; this.canvas.style.opacity = 1 }
     else this.motion = { from: this.inFrom, to: 0, t0: performance.now(), ms: IN_MS, ease: (k) => 1 - (1 - k) ** 3 }
     this.wake()
   }
 
-  // Off to the left, then `then`.
-  goOut(then) {
-    this.band.figure.classList.remove('rf-on')
+  // Off to the left, then `then`. On a switch to another machine the band's controls stay.
+  goOut(then, { switching = false } = {}) {
+    if (!switching) this.band.figure.classList.remove('tb-on')
     if (!this.root || REDUCED) { then(); return }
     this.motion = { from: this.offset, to: this.outTo, t0: performance.now(), ms: OUT_MS, ease: (k) => k * k * k, then }
     this.leaving = true
@@ -329,7 +374,7 @@ class Live {
   stay() {
     if (!this.leaving) return
     this.leaving = false
-    this.band.figure.classList.add('rf-on')
+    this.band.figure.classList.add('tb-on')
     this.motion = { from: this.offset, to: 0, t0: performance.now(), ms: IN_MS * 0.6, ease: (k) => 1 - (1 - k) ** 3 }
     this.wake()
   }
@@ -348,6 +393,9 @@ class Live {
   }
 
   frame(now) {
+    // between frames at 30 a second, nothing: the next one catches up on the time
+    const smooth = this.motion || this.held || now < (this.smoothUntil || 0)
+    if (!smooth && this.drawn && now - this.drawn < FRAME_MS && this.band.onScreen) return
     const dt = Math.min(100, now - (this.last || now))
     this.last = now
     let moving = false
@@ -359,7 +407,10 @@ class Live {
       const shown = 1 - Math.min(1, this.offset / (this.offset > 0 ? this.inFrom : this.outTo))
       this.canvas.style.opacity = Math.min(1, shown * 1.6).toFixed(3)
       this.slide.position.copy(this.slideBy).multiplyScalar(this.offset)
-      this.renderer.shadowMap.needsUpdate = true
+      // the shadow map moves with it as it is; only where it falls must follow (three.js works
+      // that out only when it draws the map again)
+      this.scene.updateMatrixWorld()
+      this.sun.shadow.updateMatrices(this.sun)
       moving = true
       if (k >= 1) {
         this.motion = null
@@ -381,12 +432,14 @@ class Live {
         this.done = at.done
       }
       this.rig.frame(this.tm / 1000, dt / 1000, !!at.step.write)
+      // the rolls and spools have turned: their shadows (on the floor and on themselves) with them
+      this.renderer.shadowMap.needsUpdate = true
       moving = true
     }
 
     if (moving) this.dirty = 2
     if (!this.band.onScreen && !this.motion) { this.sleep(); return }
-    if (this.dirty-- > 0) this.composer.render()
+    if (this.dirty-- > 0) { this.composer.render(); this.drawn = now }
     else this.sleep()
   }
 

@@ -36,7 +36,7 @@ diagram you can play with, a live chart. Each lives in its own folder in
 `assets/gadgets/NAME/` and goes into a page with the `gadget` shortcode:
 
 ```markdown
-{{< gadget name="robofeed" caption="The machines, running." >}}
+{{< gadget name="tagbase" caption="The machines, running." >}}
 What shows without JavaScript and while it loads.
 {{< /gadget >}}
 ```
@@ -65,9 +65,14 @@ and `ratio_mobile` its shape on phones.
   decoration. `width` and `height` (CSS lengths) set its size, from the page's
   top right corner.
 
-`robofeed`, in the TAGBASE case study, is an example of both: a graphite sketch
+`tagbase`, in the TAGBASE case study, is an example of both: a graphite sketch
 of a machine behind the start of the page, and each machine running in a band
 next to its part of the text (three.js and three models).
+
+A 3D model straight out of CAD is far more detailed than a page needs.
+`bin/slim_models.mjs` simplifies one (to within 0.1 mm, by default), drops what
+the exporter left in it and compresses it; its header says how to run it. The
+TAGBASE machines went from 22 MB to 4.4 MB that way.
 
 ## Release activity from Hex.pm
 

@@ -18,7 +18,7 @@ const PHONE = 720
 export async function mountSketch(figure, { stage, files, params }) {
   const def = MACHINES[params.machine] || MACHINES.v3
   const out = document.createElement('canvas')
-  out.className = 'rf-sketch'
+  out.className = 'tb-sketch'
   out.setAttribute('aria-hidden', 'true')
   stage.append(out)
 
@@ -36,7 +36,7 @@ export async function mountSketch(figure, { stage, files, params }) {
       }
       await drawSketch(out, def, files[def.file], w, h, view, phone)
       drawnAt = w
-      figure.classList.add('rf-on')
+      figure.classList.add('tb-on')
     } finally {
       busy = false
     }
