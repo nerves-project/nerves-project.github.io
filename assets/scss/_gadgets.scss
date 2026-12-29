@@ -1,0 +1,106 @@
+@use 'mixins' as *;
+
+// The frame every gadget sits in (layouts/_shortcodes/gadget.html). It holds the gadget's
+// place before its module loads, so the page does not jump; a gadget's own looks are in
+// assets/gadgets/NAME/style.scss.
+.gadget {
+  // .prose sets margins between blocks; a gadget wants a little more room around it.
+  .prose > & { margin-block: 36px; }
+  .prose > & + * { margin-top: 36px; }
+}
+
+.gadget__stage {
+  position: relative;
+  aspect-ratio: var(--gadget-ratio, 16 / 10);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #d6cfc2;
+  isolation: isolate;
+  @include below($mobile) {
+    aspect-ratio: var(--gadget-ratio-mobile, var(--gadget-ratio, 16 / 10));
+    border-radius: 12px;
+  }
+}
+
+// What shows without JavaScript, while the module loads, and if it fails.
+.gadget__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 22px;
+  color: #a69f93;
+  .gadget.is-ready & { display: none; }
+  img { max-width: 100%; height: auto; border-radius: 10px; }
+}
+.gadget.is-loading .gadget__fallback::after {
+  content: '';
+  justify-self: center;
+  width: 28px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.6;
+  animation: gadget-loading 1.2s ease-in-out infinite;
+}
+@keyframes gadget-loading {
+  0%, 100% { transform: translateX(-14px) scaleX(0.6); }
+  50% { transform: translateX(14px) scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gadget.is-loading .gadget__fallback::after { animation: none; }
+}
+
+.gadget__caption {
+  .prose & { margin-top: 12px; }
+}
+
+// ---------------------------------------------------------------- places (the shortcode's place)
+
+// place="bleed": in the flow, its stage running out to the right edge of the window, and to the
+// left one when nothing is beside the column (--gadget-bleed-right and -left are measured by
+// assets/js/gadgets.js), with no frame. Its height is the
+// ratio of the column's width, so it doesn't change when the bleed is measured.
+.gadget--bleed {
+  container-type: inline-size;
+  .prose > & { margin-block: 28px; }
+  .gadget__stage {
+    aspect-ratio: auto;
+    height: calc(100cqw / (var(--gadget-ratio, 1.6)));
+    margin-right: calc(-1 * var(--gadget-bleed-right, 0px));
+    margin-left: calc(-1 * var(--gadget-bleed-left, 0px));
+    border-radius: 0;
+    background: none;
+    @include below($mobile) {
+      height: calc(100cqw / (var(--gadget-ratio-mobile, var(--gadget-ratio, 1.6))));
+    }
+  }
+}
+
+// place="backdrop": behind the top of the page, out of the flow. It hangs from the top right
+// corner of the nearest positioned box (a case study's or a post's article).
+.gadget--backdrop {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: var(--gadget-width, 100%);
+  height: var(--gadget-height, 100vh);
+  pointer-events: none;
+  .prose > & { margin: 0; }
+  .gadget__stage {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    background: none;
+  }
+  .gadget__fallback { display: none; }
+}
+// what follows a backdrop at the start of an article starts it
+.prose > .gadget--backdrop:first-child + * { margin-top: 0; }
