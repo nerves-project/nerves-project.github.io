@@ -1,6 +1,6 @@
 ---
 title: From 5 minutes to 0.4 seconds per NFC tag with Nerves at TAGBASE
-date: 2026-12-12
+date: 2027-01-01
 weight: 1
 tags:
   - case
